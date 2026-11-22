@@ -1,102 +1,101 @@
-# Centrifugo
+# ASTRO 2026 Buzzer — Sistem Bel Real-Time Cerdas Cermat
 
-_Scalable real-time messaging server in a language-agnostic way._
+Aplikasi sistem bel lomba cerdas cermat real-time berlatar tema **Frutiger Aero (Modern Sky & Gloss)** yang dirancang khusus untuk ajang **ASTRO 2026** (BEM Sekolah Tinggi Teknologi Terpadu Nurul Fikri). 
 
-[![CI](https://github.com/centrifugal/centrifugo/actions/workflows/test.yml/badge.svg)](https://github.com/centrifugal/centrifugo/actions/workflows/test.yml)
-[![Release](https://img.shields.io/github/v/release/centrifugal/centrifugo?sort=semver)](https://github.com/centrifugal/centrifugo/releases)
-[![Docker Pulls](https://img.shields.io/docker/pulls/centrifugo/centrifugo)](https://hub.docker.com/r/centrifugo/centrifugo)
-[![License](https://img.shields.io/github/license/centrifugal/centrifugo)](https://github.com/centrifugal/centrifugo/blob/master/LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-join-26A5E4?logo=telegram&logoColor=white)](https://t.me/joinchat/ABFVWBE0AhkyyhREoaboXQ)
-[![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/tYgADKx)
+Aplikasi ini berjalan dalam satu domain utama dengan routing subpath:
+**`https://astro.nurulfikri.ac.id/buzzer`**
 
-Centrifugo is an open-source scalable real-time messaging server. It instantly delivers messages to application online users connected over supported transports (WebSocket, HTTP-streaming, Server-Sent Events (aka EventSource), GRPC, WebTransport). Centrifugo has the concept of channel subscriptions – so it's a user-facing PUB/SUB server.
+---
 
-Centrifugo is language-agnostic and can be used to build chat apps, live comments, multiplayer games, real-time data visualizations, collaborative tools, AI streaming responses, etc. in combination with any backend. It is well suited for modern architectures and allows decoupling the business logic from the real-time transport layer.
+## 🌟 Fitur Utama
 
-The core idea of Centrifugo is simple – it's a PUB/SUB server on top of modern real-time transports:
+1. **Arena Peserta (`/buzzer`)**:
+   - Pendaftaran nama peserta dan pemilihan warna penanda tim (atau memilih tim resmi jika daftar tim sudah dibuat oleh juri).
+   - Tombol bel tactile 3D dome dengan status dinamis (`MENUNGGU SOAL`, `SIAP / BEREBUT BEL`, `BEL SUDAH DITEKAN`).
+   - Haptic feedback (getaran smartphone peserta) saat bel ditekan.
+   - Papan skor live dan kartu aturan poin pertandingan yang disinkronkan otomatis dari juri.
 
-<img src="https://centrifugal.dev/img/protocol_pub_sub.png?v=2" alt="Centrifugo PUB/SUB diagram" />
+2. **Panel Juri (`/buzzer/host`)**:
+   - **Autentikasi PIN Juri**: Dilengkapi login PIN aman anti brute-force dan sesi token tersimpan.
+   - **Kontrol Pertandingan**: Buka bel (Start / Space), Kunci bel (K), Reset antrean (Enter), Reset ronde (R).
+   - **Penilaian & Papan Skor**: Tombol Benar (T) dan Salah (L) langsung pada antrean peserta dengan perhitungan poin otomatis (`pointsCorrect` dan `pointsWrong`).
+   - **Soundboard & Countdown Timer**: Pemicu suara Benar/Salah dan hitung mundur waktu menjawab (3s, 5s, 10s, 15s).
+   - **QR Code Akses Peserta**: QR Code otomatis untuk mempermudah scan smartphone peserta.
 
-Your backend communicates with Centrifugo over a simple HTTP or GRPC API to publish messages into channels, while clients subscribe to those channels using one of the official SDKs (or the unidirectional approach with no SDK dependency).
+3. **Layar Panggung / Proyektor (`/buzzer/projector`)**:
+   - Tampilan panggung resolusi tinggi dengan visual Frutiger Aero (awan, kaca glossy, gelembung).
+   - Spotlight pemenang bel tercepat (#1) beserta selisih waktu milidetik runner-up (#2 dan #3).
+   - Papan skor interaktif dengan animasi peringkat dan floating indicator poin (+/-).
+   - Bar hitung mundur waktu menjawab dengan visual bar dan sound tick detik.
 
-## Quick start
+---
 
-Spin up Centrifugo with its embedded admin UI using Docker:
+## 🏗 Arsitektur & Routing
+
+Aplikasi ini mendukung hosting mandiri (root `/`) maupun hosting subpath (`/buzzer`) di balik reverse proxy **Traefik / Dokploy** dan **Cloudflare**:
+
+- **Subpath Support**: Otomatis mendeteksi prefix `/buzzer` pada Express router, injeksi `<base href="/buzzer/">`, dan koneksi WebSocket client.
+- **Dual Socket.IO Transport**: Melayani koneksi WebSocket di `/socket.io` dan `/buzzer/socket.io` secara simultan tanpa konflik.
+- **Persistensi Data**: Papan skor dan pengaturan disimpan di `data/scoreboard.json` sehingga tidak hilang saat container restart.
+
+---
+
+## ⚙️ Variabel Lingkungan (Environment Variables)
+
+| Variabel | Default | Keterangan |
+| :--- | :--- | :--- |
+| `PORT` | `3001` | Port listen server Node.js |
+| `HOST_PIN` | *(Acak 6-digit)* | PIN untuk otorisasi panel juri & kontrol pertandingan |
+| `DATA_DIR` | `./data` | Direktori penyimpanan file `scoreboard.json` |
+| `PUBLIC_URL` | *Otomatis* | URL publik untuk QR code peserta (default: `https://astro.nurulfikri.ac.id/buzzer`) |
+| `HOST_IP` | *Otomatis* | Override deteksi IP lokal jika dijalankan di jaringan Wi-Fi LAN |
+
+---
+
+## 🚀 Panduan Menjalankan
+
+### 1. Menjalankan Secara Lokal
 
 ```bash
-docker run -it --rm -p 8000:8000 centrifugo/centrifugo:latest centrifugo \
-  --client.insecure --admin.enabled --admin.insecure
-# ^ insecure flags: for local trial only, never use in production
+# Clone repository
+git clone https://github.com/raffayuda/buzzer-astro.git
+cd buzzer-astro
+
+# Install dependensi
+npm install
+
+# Jalankan server
+npm start
 ```
 
-Then open http://localhost:8000 to reach the admin UI, where you can watch live connections and publish messages into channels. The `insecure` flags above remove authentication for a frictionless local trial only – never use them in production.
+Akses di browser:
+- Peserta: `http://localhost:3001` (atau `http://localhost:3001/buzzer`)
+- Juri: `http://localhost:3001/host` (atau `http://localhost:3001/buzzer/host`)
+- Proyektor: `http://localhost:3001/projector` (atau `http://localhost:3001/buzzer/projector`)
 
-For native binaries, Homebrew, packages, and production configuration see the [installation instructions](https://centrifugal.dev/docs/getting-started/installation), and follow the [quickstart tutorial](https://centrifugal.dev/docs/getting-started/quickstart) to connect your first client.
+### 2. Menjalankan dengan Docker
 
-## Why Centrifugo
+```bash
+# Build Docker image
+docker build -t buzzer-astro .
 
-The hard part is to make the PUB/SUB concept production-ready, efficient, flexible and available from different application environments. Centrifugo is a mature solution that already helped many projects with adding real-time features and scaling towards many concurrent connections. It provides a set of features not available in other open-source solutions in the area:
+# Jalankan container
+docker run -d -p 3001:3001 -e HOST_PIN="123456" --name buzzer buzzer-astro
+```
 
-* Efficient real-time transports: WebSocket, HTTP-streaming, Server-Sent Events, GRPC, WebTransport (experimental)
-* Built-in scalability with Redis (or Redis Cluster, or Redis-compatible storage – ex. AWS Elasticache, Valkey, KeyDB, DragonflyDB, etc), PostgreSQL or Nats.
-* Simple HTTP and GRPC server API to communicate with Centrifugo from the app backend
-* Asynchronous PostgreSQL and Kafka consumers to support transactional outbox and CDC patterns
-* Flexible connection authentication mechanisms: JWT and proxy-like (via request from Centrifugo to the backend)
-* Channel subscription multiplexing over a single connection
-* Rich subscription model: stream (client-side and server-side), map, shared poll, and proxy subscription streams
-* Various channel permission strategies, channel namespace concept
-* Hot message history in channels, with automatic message recovery upon reconnect, cache recovery mode (deliver latest publication immediately upon subscription)
-* Delta compression in channels based on Fossil algorithm
-* Online channel presence information, with join/leave notifications
-* A way to send RPC calls to the backend over the real-time connection
-* Strict and effective client protocol wrapped by several official SDKs
-* JSON and binary Protobuf message transfer, with optimized serialization and built-in batching
-* Beautiful embedded admin web UI
-* Great observability with lots of Prometheus metrics exposed and official Grafana dashboard
-* And much more, visit [Centrifugo documentation site](https://centrifugal.dev)
+### 3. Deploy di Dokploy
 
-## Client SDKs
+Aplikasi ini terhubung langsung ke GitHub Container Registry (`ghcr.io/raffayuda/buzzer-astro:latest`):
+1. **Provider**: Docker image `ghcr.io/raffayuda/buzzer-astro:latest`
+2. **Domain**:
+   - Host: `astro.nurulfikri.ac.id`
+   - Path: `/buzzer`
+   - Port: `3001`
+   - Strip Path: `false`
+3. Traefik secara otomatis merutekan semua request `astro.nurulfikri.ac.id/buzzer/*` ke container buzzer port `3001`.
 
-Official SDKs wrap Centrifugo's bidirectional protocol and handle reconnects, subscription state, message recovery, and more across platforms:
+---
 
-| Platform / Language             | SDK                                                                   |
-|---------------------------------|-----------------------------------------------------------------------|
-| JavaScript (browser, Node.js, React Native) | [centrifuge-js](https://github.com/centrifugal/centrifuge-js) |
-| Dart / Flutter (mobile and web) | [centrifuge-dart](https://github.com/centrifugal/centrifuge-dart)     |
-| Swift / native iOS              | [centrifuge-swift](https://github.com/centrifugal/centrifuge-swift)   |
-| Java (Android, JVM)             | [centrifuge-java](https://github.com/centrifugal/centrifuge-java)     |
-| Python (asyncio)                | [centrifuge-python](https://github.com/centrifugal/centrifuge-python) |
-| Go                              | [centrifuge-go](https://github.com/centrifugal/centrifuge-go)         |
-| .NET / MAUI / Unity [WIP]       | [centrifuge-csharp](https://github.com/centrifugal/centrifuge-csharp) |
+## 📄 Lisensi
 
-For simple use cases Centrifugo also supports a unidirectional approach (WebSocket, SSE, HTTP-streaming, GRPC) that needs no SDK – any standard client for the transport works. See the [transports overview](https://centrifugal.dev/docs/transports/overview) and the [client protocol spec](https://centrifugal.dev/docs/transports/client_api) for details.
-
-## Documentation
-
-* [Centrifugo official documentation site](https://centrifugal.dev)
-* [Installation instructions](https://centrifugal.dev/docs/getting-started/installation)
-* [Getting started tutorial](https://centrifugal.dev/docs/getting-started/quickstart)
-* [Design overview and idiomatic usage](https://centrifugal.dev/docs/getting-started/design)
-* [Build a WebSocket chat/messenger app with Centrifugo](https://centrifugal.dev/docs/tutorial/intro) tutorial
-* [Centrifugal blog](https://centrifugal.dev/blog)
-* [FAQ](https://centrifugal.dev/docs/faq)
-* [Examples repository](https://github.com/centrifugal/examples)
-
-## Community
-
-* [Telegram](https://t.me/joinchat/ABFVWBE0AhkyyhREoaboXQ)
-* [Discord](https://discord.gg/tYgADKx)
-* [X (Twitter)](https://twitter.com/centrifugalabs)
-
-Found a bug or have an idea? Open an [issue](https://github.com/centrifugal/centrifugo/issues/new/choose).
-Want to contribute? See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Backing
-
-This repository is hosted by [packagecloud.io](https://packagecloud.io/).
-
-<a href="https://packagecloud.io/"><img height="46" width="158" alt="Private NPM registry and Maven, RPM, DEB, PyPi and RubyGem Repository · packagecloud" src="https://packagecloud.io/images/packagecloud-badge.png" /></a>
-
-Also thanks to [JetBrains](https://www.jetbrains.com/) for supporting OSS (most of the code here written in Goland):
-
-<a href="https://www.jetbrains.com/"><img height="140" src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" alt="JetBrains logo"></a>
+Dikembangkan untuk kebutuhan **ASTRO 2026** — BEM STT Terpadu Nurul Fikri.

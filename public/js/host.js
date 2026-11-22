@@ -3,6 +3,9 @@
  * Menangani kontrol bel pertandingan, shortcut keyboard, soundboard, dan render live queue via Socket.IO
  */
 
+const isBuzzerPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/buzzer');
+const basePath = isBuzzerPath ? '/buzzer' : '';
+
 let socket = null;
 let hostState = {
   status: 'LOCKED',
@@ -42,7 +45,10 @@ const volumeSlider = document.getElementById('volume-slider');
 // 1. Inisialisasi Koneksi Socket.IO
 function initSocket() {
   if (socket) return;
-  socket = io({ auth: { token: window.hostAuth.getToken() } });
+  socket = io({
+    path: `${basePath}/socket.io`,
+    auth: { token: window.hostAuth.getToken() }
+  });
 
   // Status akses juri dikirim server setiap (re)connect
   socket.on('auth:status', ({ isHost } = {}) => {
@@ -83,8 +89,8 @@ function initSocket() {
 async function fetchInfo() {
   try {
     const urlParams = new URLSearchParams(window.location.search);
-    const publicUrl = urlParams.get('public_url') || (window.location.hostname.includes('oktaa.my.id') ? 'https://astro.nurulfikri.ac.id/buzzer' : '');
-    const apiUrl = publicUrl ? `/api/info?public_url=${encodeURIComponent(publicUrl)}` : '/api/info';
+    const publicUrl = urlParams.get('public_url') || ((window.location.hostname.includes('oktaa.my.id') || window.location.hostname.includes('astro.nurulfikri.ac.id')) ? 'https://astro.nurulfikri.ac.id/buzzer' : '');
+    const apiUrl = publicUrl ? `${basePath}/api/info?public_url=${encodeURIComponent(publicUrl)}` : `${basePath}/api/info`;
     const res = await fetch(apiUrl);
     const data = await res.json();
     if (data.qrCodeDataUrl && qrImg) {
@@ -351,7 +357,7 @@ async function sendControl(action, payload = {}) {
 
   // Fallback REST API jika socket belum terhubung
   try {
-    const res = await fetch('/api/control', {
+    const res = await fetch(`${basePath}/api/control`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-host-token': window.hostAuth.getToken() },
       body: JSON.stringify({ action, payload })
@@ -767,8 +773,16 @@ if (btnTeamsClear) {
 }
 
 // Inisialisasi - Langsung panggil initSocket jika DOM sudah siap
-if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', initSocket);
-} else {
+function startHost() {
+  const headerProjLink = document.getElementById('header-proyektor-link');
+  if (headerProjLink) {
+    headerProjLink.href = `${basePath}/projector`;
+  }
   initSocket();
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', startHost);
+} else {
+  startHost();
 }

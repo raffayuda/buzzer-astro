@@ -244,13 +244,55 @@ const app = express();
 app.set('trust proxy', true); // Dukungan Cloudflare Tunnel & Reverse Proxy (X-Forwarded headers)
 app.use(cors());
 app.use(express.json());
+
+// Normalisasi akses /buzzer tanpa trailing slash agar relative base bekerja konsisten
+app.get('/buzzer', (req, res, next) => {
+  const [pathname, search] = req.originalUrl.split('?');
+  if (pathname === '/buzzer') {
+    return res.redirect(301, `/buzzer/${search ? '?' + search : ''}`);
+  }
+  next();
+});
+
+// Helper serve HTML dengan injeksi <base> otomatis sesuai root atau subpath /buzzer
+function serveHtml(fileName) {
+  const filePath = path.join(__dirname, 'public', fileName);
+  return (req, res) => {
+    try {
+      const isBuzzer = req.baseUrl === '/buzzer' || (req.originalUrl && req.originalUrl.startsWith('/buzzer'));
+      const baseHref = isBuzzer ? '/buzzer/' : '/';
+      let content = fs.readFileSync(filePath, 'utf8');
+      if (!content.includes('<base ')) {
+        content = content.replace('<head>', `<head>\n  <base href="${baseHref}">`);
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(content);
+    } catch (err) {
+      console.error(`Error serving ${fileName}:`, err);
+      res.status(500).send('Internal Server Error');
+    }
+  };
+}
+
+// Static assets (melayani baik di root maupun di subpath /buzzer)
+app.use('/buzzer', express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/buzzer/media', express.static(path.join(__dirname, 'media')));
 app.use('/media', express.static(path.join(__dirname, 'media')));
 
 const server = http.createServer(app);
 
-// Inisialisasi Socket.IO Server
-const io = new Server(server, {
+// Inisialisasi Socket.IO Server (Mendukung path default /socket.io dan subpath /buzzer/socket.io)
+const ioDefault = new Server(server, {
+  path: '/socket.io',
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST']
+  }
+});
+
+const ioBuzzer = new Server(server, {
+  path: '/buzzer/socket.io',
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
@@ -259,7 +301,8 @@ const io = new Server(server, {
 
 // Helper siaran event ke seluruh klien (Peserta, Juri, Proyektor)
 function broadcast(eventData) {
-  io.emit('buzzer:event', eventData);
+  ioDefault.emit('buzzer:event', eventData);
+  ioBuzzer.emit('buzzer:event', eventData);
 }
 
 // Logika Pemrosesan Tekan Bel (Buzzer Press)
@@ -589,8 +632,8 @@ function handleControl(action, payload = {}) {
   return { success: true, state };
 }
 
-// Event Socket.IO
-io.on('connection', (socket) => {
+// Registrasi Event Socket.IO
+function registerSocketConnection(socket) {
   const ip = socketIp(socket);
   socket.data.isHost = false;
 
@@ -629,19 +672,23 @@ io.on('connection', (socket) => {
     const { action, payload } = data && typeof data === 'object' ? data : {};
     reply(handleControl(action, payload));
   });
-});
+}
 
-// Routing Halaman
-app.get('/host', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'host.html'));
-});
+ioDefault.on('connection', registerSocketConnection);
+ioBuzzer.on('connection', registerSocketConnection);
 
-app.get('/projector', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'projector.html'));
-});
+// Routing Halaman (Root & Subpath /buzzer)
+app.get('/', serveHtml('index.html'));
+app.get('/buzzer/', serveHtml('index.html'));
 
-// API Info Jaringan & QR Code (Mendukung Deteksi Otomatis Cloudflare Tunnel / Reverse Proxy / IP Lokal)
-app.get('/api/info', async (req, res) => {
+app.get('/host', serveHtml('host.html'));
+app.get('/buzzer/host', serveHtml('host.html'));
+
+app.get('/projector', serveHtml('projector.html'));
+app.get('/buzzer/projector', serveHtml('projector.html'));
+
+// Handler API Info Jaringan & QR Code (Mendukung Deteksi Otomatis Cloudflare Tunnel / Reverse Proxy / IP Lokal)
+async function handleApiInfo(req, res) {
   let joinUrl = req.query.public_url || process.env.PUBLIC_URL || '';
 
   if (!joinUrl) {
@@ -664,7 +711,7 @@ app.get('/api/info', async (req, res) => {
     ) {
       joinUrl = 'https://astro.nurulfikri.ac.id/buzzer';
     } else if (forwardedHost && !forwardedHost.includes('localhost') && !forwardedHost.includes('127.0.0.1')) {
-      joinUrl = `${forwardedProto}://${forwardedHost}`;
+      joinUrl = `${forwardedProto}://${forwardedHost}/buzzer`;
     } else {
       joinUrl = `http://${localIp}:${PORT}`;
     }
@@ -687,19 +734,25 @@ app.get('/api/info', async (req, res) => {
     qrCodeDataUrl,
     state
   });
-});
+}
 
-// API Buzzer Press (Dukungan REST API)
-app.post('/api/buzz', (req, res) => {
+app.get('/api/info', handleApiInfo);
+app.get('/buzzer/api/info', handleApiInfo);
+
+// Handler API Buzzer Press (Dukungan REST API)
+function handleApiBuzz(req, res) {
   const result = handleBuzz(req.body && typeof req.body === 'object' ? req.body : {});
   if (!result.success && !result.rank) {
     return res.status(400).json(result);
   }
   return res.json(result);
-});
+}
 
-// API Kontrol Host (Dukungan REST API)
-app.post('/api/control', (req, res) => {
+app.post('/api/buzz', handleApiBuzz);
+app.post('/buzzer/api/buzz', handleApiBuzz);
+
+// Handler API Kontrol Host (Dukungan REST API)
+function handleApiControl(req, res) {
   const auth = isValidHostToken(req.get('x-host-token'))
     ? { ok: true }
     : checkPin(req.ip || 'unknown', req.get('x-host-pin') || '');
@@ -712,7 +765,10 @@ app.post('/api/control', (req, res) => {
     return res.status(400).json(result);
   }
   return res.json(result);
-});
+}
+
+app.post('/api/control', handleApiControl);
+app.post('/buzzer/api/control', handleApiControl);
 
 // Jalankan Server HTTP & WebSocket dalam 1 proses tunggal di 0.0.0.0
 server.listen(PORT, '0.0.0.0', () => {
@@ -723,8 +779,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Akses Lokal / LAN  : http://${localIp}:${PORT}`);
   console.log(`Sisi Host / Juri   : http://${localIp}:${PORT}/host`);
   console.log(`Tampilan Proyektor  : http://${localIp}:${PORT}/projector`);
-  console.log(`Cloudflare Tunnel  : Siap (X-Forwarded & CF-Visitor aktif)`);
-  console.log(`Socket.IO Realtime  : AKTIF (Port ${PORT})`);
+  console.log(`Akses Subpath /buzzer : http://${localIp}:${PORT}/buzzer`);
+  console.log(`Cloudflare / Traefik: Siap (astro.nurulfikri.ac.id/buzzer)`);
+  console.log(`Socket.IO Realtime  : AKTIF (/socket.io & /buzzer/socket.io)`);
   console.log(HOST_PIN_FROM_ENV
     ? 'PIN Juri           : dari env HOST_PIN'
     : `PIN Juri           : ${HOST_PIN}  (acak — set env HOST_PIN agar tetap)`);

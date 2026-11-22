@@ -3,6 +3,9 @@
  * Menampilkan animasi pemenang tercepat, runner-up, sound FX panggung, dan QR Code via Socket.IO
  */
 
+const isBuzzerPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/buzzer');
+const basePath = isBuzzerPath ? '/buzzer' : '';
+
 let socket = null;
 let projectorState = {
   status: 'LOCKED',
@@ -58,7 +61,10 @@ document.addEventListener('dblclick', () => {
 
 // 1. Inisialisasi Socket.IO
 function initSocket() {
-  socket = io({ auth: { token: window.hostAuth.getToken() } });
+  socket = io({
+    path: `${basePath}/socket.io`,
+    auth: { token: window.hostAuth.getToken() }
+  });
 
   socket.on('auth:status', (data) => {
     isHost = Boolean(data && data.isHost);
@@ -89,8 +95,8 @@ function initSocket() {
 async function fetchInfo() {
   try {
     const urlParams = new URLSearchParams(window.location.search);
-    const publicUrl = urlParams.get('public_url') || (window.location.hostname.includes('oktaa.my.id') ? 'https://astro.nurulfikri.ac.id/buzzer' : '');
-    const apiUrl = publicUrl ? `/api/info?public_url=${encodeURIComponent(publicUrl)}` : '/api/info';
+    const publicUrl = urlParams.get('public_url') || ((window.location.hostname.includes('oktaa.my.id') || window.location.hostname.includes('astro.nurulfikri.ac.id')) ? 'https://astro.nurulfikri.ac.id/buzzer' : '');
+    const apiUrl = publicUrl ? `${basePath}/api/info?public_url=${encodeURIComponent(publicUrl)}` : `${basePath}/api/info`;
     const res = await fetch(apiUrl);
     const data = await res.json();
     if (data.qrCodeDataUrl) {

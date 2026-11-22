@@ -4,6 +4,9 @@
  * dan notifikasi penilaian juri via Socket.IO
  */
 
+const isBuzzerPath = typeof window !== 'undefined' && window.location.pathname.startsWith('/buzzer');
+const basePath = isBuzzerPath ? '/buzzer' : '';
+
 let socket = null;
 let participant = {
   id: null,
@@ -369,7 +372,9 @@ function showVerdict(result, points) {
 // 5. Koneksi Socket.IO
 // ---------------------------------------------------------------------------
 function initSocket() {
-  socket = io();
+  socket = io({
+    path: `${basePath}/socket.io`
+  });
 
   socket.on('connect', () => {
     connBadge.className = 'badge-pill status-active';
@@ -522,7 +527,7 @@ async function onBuzzerPress() {
 
   // Fallback REST API jika socket sedang reconnecting
   try {
-    const res = await fetch('/api/buzz', {
+    const res = await fetch(`${basePath}/api/buzz`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)

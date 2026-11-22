@@ -9,10 +9,13 @@ class SoundEngine {
     this.volume = 0.85;
     this.muted = false;
 
+    // Deteksi subpath dinamis (e.g. /buzzer)
+    const basePath = (typeof window !== 'undefined' && window.location.pathname.startsWith('/buzzer')) ? '/buzzer' : '';
+
     // Path audio resmi dari folder media
-    this.truthPath = '/media/truth.mp3';
-    this.liePath = '/media/lie.mp3';
-    this.buzzerPath = '/media/buzzer.mp3';
+    this.truthPath = `${basePath}/media/truth.mp3`;
+    this.liePath = `${basePath}/media/lie.mp3`;
+    this.buzzerPath = `${basePath}/media/buzzer.mp3`;
 
     // Preload audio
     this.preloadAudio();
