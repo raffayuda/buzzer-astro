@@ -110,24 +110,25 @@ const state = {
   status: 'LOCKED', // 'LOCKED' | 'ACTIVE' | 'BUZZED'
   round: 1,
   buzzList: [],
-  // Papan skor terpisah untuk babak individu vs babak kelompok
+  // Papan skor terpisah untuk babak individu (pakai poin) vs babak kelompok
   scoreboards: {
-    individual: [],
+    individual_points: [],
     group: []
   },
-  // Alias aktif yang menunjuk ke scoreboards[settings.roundType]: [{ id, name, color, score }]
+  // Alias aktif yang menunjuk ke scoreboards[settings.roundType] (atau [] pada individual tanpa poin)
   teams: [],
   settings: {
-    roundType: 'individual', // 'individual' (babak individu, bebas ketik nama, tanpa poin) | 'group' (babak kelompok, pilih tim terdaftar, dengan poin)
+    roundType: 'individual', // 'individual' (tanpa poin) | 'individual_points' (individu pakai poin) | 'group' (kelompok pakai poin)
     mode: 'all', // 'all' (semua urutan) | 'first_only' (kunci langsung setelah #1)
     timerSeconds: 5,
-    showScoreboard: true, // tampilkan papan skor di layar proyektor (khusus babak kelompok)
+    showScoreboard: true, // tampilkan papan skor di layar proyektor (khusus babak berpoin)
     showQr: false, // tampilkan QR Code ukuran besar di layar proyektor
-    pointsCorrect: 100, // poin default jawaban benar (babak kelompok)
-    pointsWrong: -50 // poin default jawaban salah (babak kelompok)
+    showPodium: false, // tampilkan podium juara 3 besar di layar proyektor
+    pointsCorrect: 100, // poin default jawaban benar (babak berpoin)
+    pointsWrong: -50 // poin default jawaban salah (babak berpoin)
   }
 };
-state.teams = state.scoreboards[state.settings.roundType];
+state.teams = [];
 
 // ---------------------------------------------------------------------------
 // Persistensi Papan Skor (agar skor tidak hilang jika server restart)
@@ -148,12 +149,15 @@ function sanitizeColor(color) {
 
 function sanitizeSettings(payload) {
   const out = {};
-  if (payload.roundType === 'individual' || payload.roundType === 'group') out.roundType = payload.roundType;
+  if (['individual', 'individual_points', 'group'].includes(payload.roundType)) {
+    out.roundType = payload.roundType;
+  }
   if (payload.mode === 'all' || payload.mode === 'first_only') out.mode = payload.mode;
   const timer = Number(payload.timerSeconds);
   if (Number.isInteger(timer) && timer > 0 && timer <= 120) out.timerSeconds = timer;
   if (typeof payload.showScoreboard === 'boolean') out.showScoreboard = payload.showScoreboard;
   if (typeof payload.showQr === 'boolean') out.showQr = payload.showQr;
+  if (typeof payload.showPodium === 'boolean') out.showPodium = payload.showPodium;
   // Poin benar: bilangan bulat 0..MAX. Poin salah: bilangan bulat -MAX..0 (0 = tanpa pengurangan).
   const pc = Number(payload.pointsCorrect);
   if (payload.pointsCorrect !== undefined && payload.pointsCorrect !== '' && Number.isInteger(pc) && pc >= 0 && pc <= MAX_ABS_DELTA) {
@@ -179,8 +183,18 @@ function sanitizeTeamList(list) {
     }));
 }
 
+function hasPointsRound() {
+  return state.settings.roundType === 'group' || state.settings.roundType === 'individual_points';
+}
+
 function syncActiveTeams() {
-  state.teams = state.settings.roundType === 'group' ? state.scoreboards.group : [];
+  if (state.settings.roundType === 'group') {
+    state.teams = state.scoreboards.group;
+  } else if (state.settings.roundType === 'individual_points') {
+    state.teams = state.scoreboards.individual_points;
+  } else {
+    state.teams = [];
+  }
 }
 
 function loadScoreboard() {
@@ -191,15 +205,16 @@ function loadScoreboard() {
       state.settings = { ...state.settings, ...sanitizeSettings(saved.settings) };
     }
     if (saved.scoreboards && typeof saved.scoreboards === 'object') {
-      state.scoreboards.individual = sanitizeTeamList(saved.scoreboards.individual);
+      state.scoreboards.individual_points = sanitizeTeamList(saved.scoreboards.individual_points || saved.scoreboards.individual);
       state.scoreboards.group = sanitizeTeamList(saved.scoreboards.group);
     } else if (Array.isArray(saved.teams)) {
-      // Migrasi format lama: simpan ke papan skor sesuai roundType aktif
-      state.scoreboards[state.settings.roundType] = sanitizeTeamList(saved.teams);
+      // Migrasi format lama
+      const targetKey = state.settings.roundType === 'group' ? 'group' : 'individual_points';
+      state.scoreboards[targetKey] = sanitizeTeamList(saved.teams);
     }
     syncActiveTeams();
     console.log(
-      `Papan skor dimuat: individu=${state.scoreboards.individual.length}, kelompok=${state.scoreboards.group.length} (${SCORE_FILE})`
+      `Papan skor dimuat: individu_poin=${state.scoreboards.individual_points.length}, kelompok=${state.scoreboards.group.length} (${SCORE_FILE})`
     );
   } catch (err) {
     console.error('Gagal memuat papan skor:', err.message);
@@ -462,7 +477,7 @@ function handleJudge(payload = {}) {
   let team = null;
   let previousDelta = 0;
 
-  if (state.settings.roundType === 'group') {
+  if (hasPointsRound()) {
     team = findTeam({ id: buzz.teamId, name: buzz.name });
     previousDelta = team ? buzz.judgedDelta : 0;
 
@@ -487,7 +502,7 @@ function handleJudge(payload = {}) {
       buzz.judgedDelta = team ? points : 0;
     }
   } else {
-    // Babak individu: tidak menggunakan sistem poin / papan skor
+    // Babak individu tanpa poin
     buzz.judged = result === 'undo' ? null : result;
     buzz.judgedDelta = 0;
   }
@@ -519,6 +534,7 @@ function handleControl(action, payload = {}) {
       state.status = 'ACTIVE';
       state.buzzList = [];
       state.round += 1;
+      state.settings.showPodium = false;
       broadcast({
         type: 'STATE_UPDATE',
         state,
@@ -538,6 +554,7 @@ function handleControl(action, payload = {}) {
     case 'reset':
       state.status = 'LOCKED';
       state.buzzList = [];
+      state.settings.showPodium = false;
       broadcast({
         type: 'STATE_UPDATE',
         state,
@@ -643,6 +660,7 @@ function handleControl(action, payload = {}) {
     }
 
     case 'team-remove': {
+      if (!hasPointsRound()) return { success: false, error: 'Babak ini tidak menggunakan papan skor' };
       const before = state.teams.length;
       const filtered = state.teams.filter(t => t.id !== (payload && payload.id));
       if (filtered.length === before) return { success: false, error: 'Tim tidak ditemukan' };
@@ -654,12 +672,14 @@ function handleControl(action, payload = {}) {
     }
 
     case 'score-reset':
+      if (!hasPointsRound()) break;
       state.teams.forEach(t => { t.score = 0; });
       clearJudgements();
       broadcastScores();
       break;
 
     case 'teams-clear':
+      if (!hasPointsRound()) break;
       state.scoreboards[state.settings.roundType] = [];
       syncActiveTeams();
       clearJudgements();
@@ -675,6 +695,7 @@ function handleControl(action, payload = {}) {
           syncActiveTeams();
           state.status = 'LOCKED';
           state.buzzList = [];
+          state.settings.showPodium = false;
         }
         saveScoreboard();
         if (roundTypeChanged) {

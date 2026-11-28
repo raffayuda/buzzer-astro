@@ -178,7 +178,8 @@ function handleHostEvent(event) {
           showHostToast(`Penilaian ${event.buzz.name} dibatalkan`, '#64748b');
         } else {
           const label = event.result === 'correct' ? 'BENAR' : 'SALAH';
-          const ptsText = (hostState.settings?.roundType === 'group' && event.points) ? ` ${formatDelta(event.points)} poin` : '';
+          const hasPts = hostState.settings?.roundType === 'group' || hostState.settings?.roundType === 'individual_points';
+          const ptsText = (hasPts && event.points) ? ` ${formatDelta(event.points)} poin` : '';
           showHostToast(`${event.buzz.name}: ${label}${ptsText}`, event.result === 'correct' ? '#059669' : '#e11d48');
         }
       }
@@ -233,7 +234,8 @@ function renderBuzzList(list) {
   if (queueCountEl) queueCountEl.textContent = `${list.length} Peserta`;
   buzzListEl.innerHTML = '';
 
-  const isGroup = hostState.settings?.roundType === 'group';
+  const rt = hostState.settings?.roundType;
+  const isGroup = rt === 'group' || rt === 'individual_points';
   const activeTurn = list.find(b => !b.judged);
 
   list.forEach(item => {
@@ -631,6 +633,7 @@ const settingPointsCorrect = document.getElementById('setting-points-correct');
 const settingPointsWrong = document.getElementById('setting-points-wrong');
 const btnScoreReset = document.getElementById('btn-score-reset');
 const btnTeamsClear = document.getElementById('btn-teams-clear');
+const btnTogglePodium = document.getElementById('btn-toggle-podium');
 
 const TEAM_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
 
@@ -641,8 +644,10 @@ function formatDelta(delta) {
 
 function renderScoreSettings() {
   const s = hostState.settings || {};
-  const isGroup = s.roundType === 'group';
-  if (settingRoundType) settingRoundType.value = isGroup ? 'group' : 'individual';
+  const rt = ['individual', 'individual_points', 'group'].includes(s.roundType) ? s.roundType : 'individual';
+  const isGroup = rt === 'group';
+  const hasPoints = rt === 'group' || rt === 'individual_points';
+  if (settingRoundType) settingRoundType.value = rt;
 
   if (btnToggleQr) {
     const qrShown = Boolean(s.showQr);
@@ -650,22 +655,32 @@ function renderScoreSettings() {
     btnToggleQr.style.background = qrShown ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : '';
   }
 
+  if (btnTogglePodium) {
+    const podiumShown = Boolean(s.showPodium);
+    btnTogglePodium.textContent = podiumShown ? 'Tutup Podium' : 'Tampilkan Podium';
+    btnTogglePodium.style.background = podiumShown
+      ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+      : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+  }
+
   const scoreboardCard = document.getElementById('host-scoreboard-card');
-  if (scoreboardCard) scoreboardCard.style.display = isGroup ? 'block' : 'none';
+  if (scoreboardCard) scoreboardCard.style.display = hasPoints ? 'block' : 'none';
 
   const truthWrap = document.getElementById('sfx-truth-points-wrap');
   const lieWrap = document.getElementById('sfx-lie-points-wrap');
-  if (truthWrap) truthWrap.style.display = isGroup ? 'inline' : 'none';
-  if (lieWrap) lieWrap.style.display = isGroup ? 'inline' : 'none';
+  if (truthWrap) truthWrap.style.display = hasPoints ? 'inline' : 'none';
+  if (lieWrap) lieWrap.style.display = hasPoints ? 'inline' : 'none';
 
   const sbTitle = document.getElementById('host-scoreboard-title');
-  if (sbTitle) sbTitle.textContent = 'PAPAN SKOR KELOMPOK';
+  if (sbTitle) sbTitle.textContent = isGroup ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
   if (teamNameInput) {
-    teamNameInput.placeholder = 'Nama kelompok (mis. Tim A — SMAN 1)';
+    teamNameInput.placeholder = isGroup
+      ? 'Nama kelompok (mis. Tim A — SMAN 1)'
+      : 'Nama peserta (opsional, otomatis terbuat saat dinilai)';
   }
   const addBtn = teamAddForm?.querySelector('button[type="submit"]');
-  if (addBtn) addBtn.textContent = '+ Tambah Kelompok';
-  if (btnTeamsClear) btnTeamsClear.textContent = 'Hapus Semua Kelompok';
+  if (addBtn) addBtn.textContent = isGroup ? '+ Tambah Kelompok' : '+ Tambah Peserta';
+  if (btnTeamsClear) btnTeamsClear.textContent = isGroup ? 'Hapus Semua Kelompok' : 'Hapus Semua Peserta';
 
   const truthPoints = document.getElementById('sfx-truth-points');
   const liePoints = document.getElementById('sfx-lie-points');
@@ -812,6 +827,17 @@ if (settingShowScoreboard) {
     sendControl('settings', { [key]: value });
   });
 });
+
+if (btnTogglePodium) {
+  btnTogglePodium.addEventListener('click', () => {
+    const nextShow = !Boolean(hostState.settings?.showPodium);
+    sendControl('settings', { showPodium: nextShow });
+    showHostToast(
+      nextShow ? 'Podium Juara Ditampilkan di Proyektor' : 'Podium Ditutup',
+      nextShow ? '#d97706' : '#64748b'
+    );
+  });
+}
 
 if (btnScoreReset) {
   btnScoreReset.addEventListener('click', () => {

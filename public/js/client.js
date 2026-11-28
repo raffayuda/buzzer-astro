@@ -88,6 +88,11 @@ function isTeamMode() {
   return serverState.settings?.roundType === 'group';
 }
 
+function hasPointsMode() {
+  const rt = serverState.settings?.roundType;
+  return rt === 'group' || rt === 'individual_points';
+}
+
 function findMyTeam() {
   const list = teams();
   if (participant.teamId) {
@@ -182,9 +187,12 @@ function renderRegistrationForm() {
   colorGroup.style.display = teamMode ? 'none' : 'block';
   teamPickerGroup.style.display = teamMode ? 'block' : 'none';
   playerNameInput.required = !teamMode;
-  regSubtitle.textContent = teamMode
+  const rt = serverState.settings?.roundType;
+  regSubtitle.textContent = rt === 'group'
     ? 'Babak Kelompok — Pilih kelompok Anda yang sudah didaftarkan panitia'
-    : 'Babak Individu — Masukkan nama Anda untuk bergabung ke arena bel lomba';
+    : rt === 'individual_points'
+      ? 'Babak Individu (Dengan Poin) — Masukkan nama Anda untuk bergabung'
+      : 'Babak Individu (Tanpa Poin) — Masukkan nama Anda untuk bergabung';
 
   if (!teamMode) {
     btnJoin.disabled = false;
@@ -279,8 +287,8 @@ function renderProfile() {
   profileIndicator.style.backgroundColor = participant.color;
   profileIndicator.style.color = participant.color;
 
-  const team = isTeamMode() ? findMyTeam() : null;
-  const scoreVisible = isTeamMode() && Boolean(team) && serverState.settings?.showScoreboard !== false;
+  const team = hasPointsMode() ? findMyTeam() : null;
+  const scoreVisible = hasPointsMode() && Boolean(team) && serverState.settings?.showScoreboard !== false;
   profileScore.style.display = scoreVisible ? 'inline-flex' : 'none';
   if (scoreVisible) profileScore.textContent = `${team.score.toLocaleString('id-ID')} poin`;
 }
@@ -291,10 +299,11 @@ function renderProfile() {
 function renderRules() {
   const s = serverState.settings || {};
   const isGroup = isTeamMode();
+  const isPoints = hasPointsMode();
   const correct = s.pointsCorrect ?? 100;
   const wrong = s.pointsWrong ?? -50;
   const rules = [];
-  if (isGroup) {
+  if (isPoints) {
     rules.push(
       ['up', `Jawaban <strong>BENAR</strong>: <strong>${formatSigned(correct)} poin</strong>`],
       ['down', wrong === 0
@@ -317,12 +326,12 @@ function renderRules() {
 
 function renderScoreboard() {
   const list = teams();
-  const visible = isTeamMode() && list.length > 0 && serverState.settings?.showScoreboard !== false;
+  const visible = hasPointsMode() && list.length > 0 && serverState.settings?.showScoreboard !== false;
   scoreSection.style.display = visible ? 'block' : 'none';
   if (!visible) return;
   const scoreTitleEl = scoreSection.querySelector('.window-title');
   if (scoreTitleEl) {
-    scoreTitleEl.textContent = 'PAPAN SKOR KELOMPOK';
+    scoreTitleEl.textContent = isTeamMode() ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
   }
 
   const myTeam = findMyTeam();
@@ -376,7 +385,7 @@ function showVerdict(result, points) {
   } else {
     const correct = result === 'correct';
     verdictBanner.className = `verdict-banner ${correct ? 'is-up' : 'is-down'}`;
-    const ptsText = isTeamMode() && points ? ` ${formatSigned(points)} poin` : '';
+    const ptsText = hasPointsMode() && points ? ` ${formatSigned(points)} poin` : '';
     verdictBanner.textContent = `${correct ? 'BENAR!' : 'SALAH'}${ptsText}`.trim();
     if ('vibrate' in navigator) {
       try {

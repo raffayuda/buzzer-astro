@@ -38,6 +38,10 @@ const projJoinUrl = document.getElementById('proj-join-url');
 const projQrOverlay = document.getElementById('proj-qr-overlay');
 const projQrImgLarge = document.getElementById('proj-qr-img-large');
 const projJoinUrlLarge = document.getElementById('proj-join-url-large');
+const projPodiumOverlay = document.getElementById('proj-podium-overlay');
+const projPodiumTitle = document.getElementById('proj-podium-title');
+const projPodiumStage = document.getElementById('proj-podium-stage');
+const projPodiumRest = document.getElementById('proj-podium-rest');
 const roundNumber = document.getElementById('round-number');
 const timerBarWrap = document.getElementById('timer-bar-wrap');
 const timerBarFill = document.getElementById('timer-bar-fill');
@@ -116,6 +120,7 @@ async function fetchInfo() {
       renderScoreboard();
       renderRules();
       renderQrOverlay();
+      renderPodium();
     }
   } catch (err) {
     console.error('Gagal mengambil info:', err);
@@ -135,6 +140,7 @@ function handleProjectorEvent(event) {
       renderScoreboard();
       renderRules();
       renderQrOverlay();
+      renderPodium();
       if (event.soundTrigger === 'unlock') {
         window.soundEngine.playUnlock();
         showFeedbackFlash('BEL DIBUKA (START)', '#10b981');
@@ -179,6 +185,7 @@ function handleProjectorEvent(event) {
         renderProjector();
       }
       renderScoreboard(event.change);
+      renderPodium();
       break;
 
     case 'SETTINGS_UPDATE':
@@ -186,6 +193,7 @@ function handleProjectorEvent(event) {
       renderScoreboard();
       renderRules();
       renderQrOverlay();
+      renderPodium();
       break;
 
     case 'JUDGE':
@@ -194,12 +202,13 @@ function handleProjectorEvent(event) {
       projectorState.buzzList = event.buzzList || [];
       renderProjector();
       renderScoreboard(event.change);
+      renderPodium();
       if (event.sound === 'truth') window.soundEngine.playTruth();
       else if (event.sound === 'lie') window.soundEngine.playLie();
       if (event.buzz && event.result !== 'undo') {
         const correct = event.result === 'correct';
-        const isGroup = projectorState.settings?.roundType === 'group';
-        const pts = (isGroup && event.points) ? ` ${formatSigned(event.points)}` : '';
+        const hasPts = projectorState.settings?.roundType === 'group' || projectorState.settings?.roundType === 'individual_points';
+        const pts = (hasPts && event.points) ? ` ${formatSigned(event.points)}` : '';
         showFeedbackFlash(`${event.buzz.name} — ${correct ? 'BENAR' : 'SALAH'}${pts}`, correct ? '#10b981' : '#f43f5e');
       }
       break;
@@ -225,8 +234,8 @@ function renderVerdict(el, buzz) {
     return;
   }
   const correct = buzz.judged === 'correct';
-  const isGroup = projectorState.settings?.roundType === 'group';
-  const deltaText = (isGroup && buzz.judgedDelta) ? ` ${formatSigned(buzz.judgedDelta)}` : '';
+  const hasPts = projectorState.settings?.roundType === 'group' || projectorState.settings?.roundType === 'individual_points';
+  const deltaText = (hasPts && buzz.judgedDelta) ? ` ${formatSigned(buzz.judgedDelta)}` : '';
   el.className = `verdict-badge ${el.classList.contains('verdict-sm') ? 'verdict-sm ' : ''}${correct ? 'is-up' : 'is-down'}`;
   el.textContent = `${correct ? '✓ BENAR' : '✗ SALAH'}${deltaText}`;
   el.style.display = 'inline-flex';
@@ -243,6 +252,69 @@ function renderQrOverlay() {
   projQrOverlay.style.display = projectorState.settings?.showQr ? 'flex' : 'none';
 }
 
+function escapeHtmlProj(text) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return String(text).replace(/[&<>"']/g, m => map[m]);
+}
+
+function renderPodium() {
+  if (!projPodiumOverlay || !projPodiumStage) return;
+  const rt = projectorState.settings?.roundType;
+  const hasPts = rt === 'group' || rt === 'individual_points';
+  const teams = projectorState.teams || [];
+  const show = Boolean(projectorState.settings?.showPodium) && hasPts && teams.length > 0;
+  projPodiumOverlay.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+
+  if (projPodiumTitle) {
+    projPodiumTitle.textContent = rt === 'group' ? 'PODIUM JUARA KELOMPOK' : 'PODIUM JUARA INDIVIDU';
+  }
+
+  const sorted = [...teams].sort((a, b) => b.score - a.score);
+  const top3 = sorted.slice(0, 3);
+  // Urutan visual podium: #2 (kiri), #1 (tengah), #3 (kanan)
+  const slots = [];
+  if (top3[1]) slots.push({ rank: 2, medal: '🥈', tier: 'silver', team: top3[1] });
+  if (top3[0]) slots.push({ rank: 1, medal: '🏆', tier: 'gold', team: top3[0] });
+  if (top3[2]) slots.push({ rank: 3, medal: '🥉', tier: 'bronze', team: top3[2] });
+
+  projPodiumStage.innerHTML = slots
+    .map(
+      ({ rank, medal, tier, team }) => `
+      <div class="podium-col is-${tier}" style="--team-color: ${escapeHtmlProj(team.color || '#3b82f6')};">
+        <div class="podium-card">
+          <div class="podium-medal">${medal}</div>
+          <div class="podium-team-name">${escapeHtmlProj(team.name)}</div>
+          <div class="podium-team-score">${formatScore(team.score)} <span>poin</span></div>
+        </div>
+        <div class="podium-step">
+          <span class="podium-rank">#${rank}</span>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  if (projPodiumRest) {
+    const rest = sorted.slice(3);
+    if (rest.length > 0) {
+      projPodiumRest.style.display = 'flex';
+      projPodiumRest.innerHTML = rest
+        .map(
+          (team, idx) => `
+          <div class="podium-rest-pill" style="--team-color: ${escapeHtmlProj(team.color || '#3b82f6')};">
+            <span class="podium-rest-rank">#${idx + 4}</span>
+            <span class="podium-rest-dot"></span>
+            <span class="podium-rest-name">${escapeHtmlProj(team.name)}</span>
+            <strong class="podium-rest-score">${formatScore(team.score)}</strong>
+          </div>`
+        )
+        .join('');
+    } else {
+      projPodiumRest.style.display = 'none';
+    }
+  }
+}
+
 // 4b. Papan Skor Peserta
 const scoreboardEl = document.getElementById('scoreboard');
 const scoreboardTitleEl = document.getElementById('scoreboard-title');
@@ -251,12 +323,13 @@ const scoreCards = new Map(); // id -> { el, nameEl, scoreEl, shown, anim }
 
 function renderScoreboard(change = null) {
   if (!scoreboardEl || !scoreboardGrid) return;
-  const isGroup = projectorState.settings?.roundType === 'group';
+  const rt = projectorState.settings?.roundType;
+  const hasPts = rt === 'group' || rt === 'individual_points';
   if (scoreboardTitleEl) {
-    scoreboardTitleEl.textContent = 'PAPAN SKOR KELOMPOK';
+    scoreboardTitleEl.textContent = rt === 'group' ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
   }
   const teams = projectorState.teams || [];
-  const visible = isGroup && (projectorState.settings?.showScoreboard !== false) && teams.length > 0;
+  const visible = hasPts && (projectorState.settings?.showScoreboard !== false) && teams.length > 0;
   scoreboardEl.style.display = visible ? 'flex' : 'none';
   document.body.classList.toggle('has-scoreboard', visible);
 
@@ -387,10 +460,16 @@ function renderProjector() {
     standbyView.style.display = 'none';
     winnerView.style.display = 'flex';
 
-    // Tentukan giliran menjawab saat ini (peserta teratas yang belum dinilai, atau pemenang yang benar, atau peserta terakhir)
-    const activeTurn = list.find(b => !b.judged) || list.find(b => b.judged === 'correct') || list[list.length - 1];
+    // Tentukan giliran menjawab saat ini: pemenang BENAR diprioritaskan agar spotlight tidak berpindah setelah terjawab benar
+    const activeTurn = list.find(b => b.judged === 'correct') || list.find(b => !b.judged) || list[list.length - 1];
+    const spotlightEl = document.querySelector('.champion-spotlight');
     const rankBadgeEl = document.querySelector('.champion-rank-badge');
     const timeBadgeEl = document.querySelector('.champion-time-badge');
+
+    if (spotlightEl) {
+      spotlightEl.classList.toggle('is-correct', activeTurn.judged === 'correct');
+      spotlightEl.classList.toggle('is-wrong', activeTurn.judged === 'wrong');
+    }
 
     if (rankBadgeEl) {
       if (activeTurn.judged === 'correct') rankBadgeEl.textContent = `JAWABAN BENAR (#${activeTurn.rank})`;
