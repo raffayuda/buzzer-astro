@@ -137,13 +137,25 @@ function initProfile() {
 }
 
 // 2. Pemilihan Warna (mode tanpa tim terdaftar)
-document.querySelectorAll('.color-btn').forEach(btn => {
+const customColorWrap = document.getElementById('custom-color-wrap');
+const customColorInput = document.getElementById('custom-color-input');
+
+document.querySelectorAll('.color-btn[data-color]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
     participant.color = btn.dataset.color;
   });
 });
+
+if (customColorInput && customColorWrap) {
+  customColorInput.addEventListener('input', () => {
+    document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+    customColorWrap.classList.add('selected');
+    customColorWrap.style.background = customColorInput.value;
+    participant.color = customColorInput.value;
+  });
+}
 
 // 3. Form Masuk Arena
 let pickedTeamId = null;

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Buzzer Lomba - Peserta | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <!-- ASTRO 2026 SkyScene Backdrop -->
@@ -65,7 +65,7 @@
               type="text" 
               id="player-name" 
               class="form-input" 
-              placeholder="Contoh: Budi Santoso" 
+              placeholder="Contoh: Gibran" 
               maxlength="40" 
               required
               autocomplete="off"
@@ -76,10 +76,21 @@
             <label class="form-label">Warna Penanda Peserta</label>
             <div class="color-options">
               <button type="button" class="color-btn selected" data-color="#ef4444" style="background-color: #ef4444;" title="Merah"></button>
-              <button type="button" class="color-btn" data-color="#3b82f6" style="background-color: #3b82f6;" title="Biru"></button>
-              <button type="button" class="color-btn" data-color="#10b981" style="background-color: #10b981;" title="Hijau"></button>
+              <button type="button" class="color-btn" data-color="#f97316" style="background-color: #f97316;" title="Oranye"></button>
               <button type="button" class="color-btn" data-color="#f59e0b" style="background-color: #f59e0b;" title="Kuning"></button>
+              <button type="button" class="color-btn" data-color="#84cc16" style="background-color: #84cc16;" title="Lime"></button>
+              <button type="button" class="color-btn" data-color="#10b981" style="background-color: #10b981;" title="Hijau"></button>
+              <button type="button" class="color-btn" data-color="#06b6d4" style="background-color: #06b6d4;" title="Cyan"></button>
+              <button type="button" class="color-btn" data-color="#3b82f6" style="background-color: #3b82f6;" title="Biru"></button>
+              <button type="button" class="color-btn" data-color="#6366f1" style="background-color: #6366f1;" title="Indigo"></button>
+              <button type="button" class="color-btn" data-color="#8b5cf6" style="background-color: #8b5cf6;" title="Ungu"></button>
               <button type="button" class="color-btn" data-color="#ec4899" style="background-color: #ec4899;" title="Pink"></button>
+              <button type="button" class="color-btn" data-color="#14b8a6" style="background-color: #14b8a6;" title="Teal"></button>
+              <button type="button" class="color-btn" data-color="#0f172a" style="background-color: #0f172a;" title="Hitam"></button>
+              <label class="color-btn color-btn-custom" id="custom-color-wrap" title="Pilih warna bebas">
+                <input type="color" id="custom-color-input" value="#3b82f6" aria-label="Pilih warna bebas">
+                <span aria-hidden="true">+</span>
+              </label>
             </div>
           </div>
 
@@ -169,6 +180,6 @@
 
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/client.js?v=20"></script>
+  <script src="js/client.js?v=22"></script>
 </body>
 </html>
