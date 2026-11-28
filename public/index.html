@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Buzzer Lomba - Peserta | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
   <!-- Frutiger Aero Floating Bubbles Background -->
@@ -143,17 +143,20 @@
       </div>
     </section>
 
-    <!-- Aturan Poin & Pertandingan (WindowCard) -->
+    <!-- Aturan Poin & Pertandingan (WindowCard, collapsible agar layar bel lebih lega) -->
     <section id="rules-section" class="window-card info-card" style="display: none;">
-      <div class="window-titlebar">
-        <div class="window-dot-group">
-          <span class="window-close-dot"></span>
-          <span class="window-title">ATURAN PERTANDINGAN</span>
+      <details class="rules-details">
+        <summary class="window-titlebar rules-summary">
+          <div class="window-dot-group">
+            <span class="window-close-dot"></span>
+            <span class="window-title">ATURAN PERTANDINGAN</span>
+          </div>
+          <span class="astro-pill pill-white rules-chevron" style="font-size: 0.65rem; padding: 0.2rem 0.6rem;">Lihat</span>
+        </summary>
+        <div class="window-body">
+          <ul id="rules-list" class="rules-list"></ul>
         </div>
-      </div>
-      <div class="window-body">
-        <ul id="rules-list" class="rules-list"></ul>
-      </div>
+      </details>
     </section>
   </main>
 
@@ -162,6 +165,6 @@
 
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/client.js?v=13"></script>
+  <script src="js/client.js?v=14"></script>
 </body>
 </html>

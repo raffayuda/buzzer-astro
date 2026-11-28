@@ -2224,3 +2224,145 @@ body.has-scoreboard .projector-stage {
   content: '•';
   color: var(--astro-blue);
 }
+
+/* ==========================================================================
+   PARTICIPANT MOBILE COMFORT & COLLAPSIBLE RULES
+   ========================================================================== */
+.rules-details {
+  width: 100%;
+}
+
+.rules-summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rules-summary::-webkit-details-marker {
+  display: none;
+}
+
+.rules-details[open] .rules-chevron {
+  background: var(--astro-blue);
+  color: #ffffff;
+}
+
+@media (max-width: 520px) {
+  .user-container {
+    justify-content: flex-start;
+    padding: 1rem 0.9rem 2.75rem;
+    gap: 1rem;
+  }
+
+  .app-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .user-profile-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+  }
+
+  .buzzer-stage {
+    width: 236px;
+    height: 236px;
+    margin: 0.35rem 0;
+  }
+
+  .buzzer-base {
+    width: 232px;
+    height: 232px;
+  }
+
+  .buzzer-halo {
+    width: 248px;
+    height: 248px;
+  }
+
+  .buzzer-btn {
+    width: 190px;
+    height: 190px;
+    font-size: 1.2rem;
+  }
+}
+
+/* ==========================================================================
+   PROJECTOR LARGE QR OVERLAY (SHOW / HIDE DARI HOST)
+   ========================================================================== */
+.proj-qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  animation: fadeInQr 0.22s ease-out;
+}
+
+@keyframes fadeInQr {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.proj-qr-modal {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.45);
+}
+
+.proj-qr-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.75rem 2rem 2rem;
+}
+
+.proj-qr-modal-body h2 {
+  font-family: var(--font-title);
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--astro-navy);
+  letter-spacing: -0.02em;
+}
+
+.proj-qr-modal-body p {
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 500;
+  max-width: 360px;
+}
+
+.proj-qr-frame {
+  background: #ffffff;
+  padding: 14px;
+  border-radius: 20px;
+  border: 2px solid var(--border-tint);
+  box-shadow: 0 12px 30px rgba(30, 58, 138, 0.14);
+}
+
+.proj-qr-frame img {
+  display: block;
+  width: min(330px, 50vh);
+  height: min(330px, 50vh);
+  border-radius: 10px;
+}
+
+.proj-qr-url {
+  background: var(--bg-surface);
+  color: var(--astro-blue);
+  font-family: var(--font-subtitle);
+  font-size: 1.15rem;
+  font-weight: 800;
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-tint);
+  word-break: break-all;
+}

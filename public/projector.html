@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Layar Proyektor - Lomba Cerdas Cermat | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body class="projector-body">
   <!-- Frutiger Aero Floating Bubbles Background -->
@@ -95,9 +95,8 @@
   <!-- Footer Bar Proyektor (GlassBar) -->
   <footer class="projector-footer">
     <div class="qr-widget">
-      <img id="proj-qr-img" class="qr-img" src="" alt="QR Code">
       <div class="qr-text">
-        <h4>Scan untuk Bergabung</h4>
+        <h4>Link Bergabung</h4>
         <p id="proj-join-url">http://localhost:3001</p>
       </div>
     </div>
@@ -111,13 +110,34 @@
     </div>
   </footer>
 
+  <!-- Overlay QR Code Besar (Dikontrol Show/Hide dari Panel Juri) -->
+  <div id="proj-qr-overlay" class="proj-qr-overlay" style="display: none;">
+    <div class="window-card proj-qr-modal">
+      <div class="window-titlebar">
+        <div class="window-dot-group">
+          <span class="window-close-dot"></span>
+          <span class="window-title">AKSES PESERTA</span>
+        </div>
+        <span class="astro-pill pill-white" style="font-size: 0.72rem; padding: 0.25rem 0.75rem;">SCAN QR</span>
+      </div>
+      <div class="window-body proj-qr-modal-body">
+        <h2>SCAN UNTUK BERGABUNG</h2>
+        <p>Arahkan kamera HP ke QR Code di bawah untuk masuk ke arena bel</p>
+        <div class="proj-qr-frame">
+          <img id="proj-qr-img-large" src="" alt="QR Code Besar">
+        </div>
+        <div id="proj-join-url-large" class="proj-qr-url">https://astro.nurulfikri.ac.id/buzzer</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Grounding Curved Grass Strip Frutiger Aero -->
   <div class="grass-strip" style="position: absolute; bottom: 0; left: 0; right: 0; height: 16px; z-index: 1;"></div>
 
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/sound.js?v=13"></script>
-  <script src="js/host-auth.js?v=13"></script>
-  <script src="js/projector.js?v=13"></script>
+  <script src="js/sound.js?v=14"></script>
+  <script src="js/host-auth.js?v=14"></script>
+  <script src="js/projector.js?v=14"></script>
 </body>
 </html>

@@ -122,6 +122,7 @@ const state = {
     mode: 'all', // 'all' (semua urutan) | 'first_only' (kunci langsung setelah #1)
     timerSeconds: 5,
     showScoreboard: true, // tampilkan papan skor di layar proyektor (khusus babak kelompok)
+    showQr: false, // tampilkan QR Code ukuran besar di layar proyektor
     pointsCorrect: 100, // poin default jawaban benar (babak kelompok)
     pointsWrong: -50 // poin default jawaban salah (babak kelompok)
   }
@@ -152,6 +153,7 @@ function sanitizeSettings(payload) {
   const timer = Number(payload.timerSeconds);
   if (Number.isInteger(timer) && timer > 0 && timer <= 120) out.timerSeconds = timer;
   if (typeof payload.showScoreboard === 'boolean') out.showScoreboard = payload.showScoreboard;
+  if (typeof payload.showQr === 'boolean') out.showQr = payload.showQr;
   // Poin benar: bilangan bulat 0..MAX. Poin salah: bilangan bulat -MAX..0 (0 = tanpa pengurangan).
   const pc = Number(payload.pointsCorrect);
   if (payload.pointsCorrect !== undefined && payload.pointsCorrect !== '' && Number.isInteger(pc) && pc >= 0 && pc <= MAX_ABS_DELTA) {

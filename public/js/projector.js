@@ -35,6 +35,9 @@ const runner3Delta = document.getElementById('runner-3-delta');
 
 const projQrImg = document.getElementById('proj-qr-img');
 const projJoinUrl = document.getElementById('proj-join-url');
+const projQrOverlay = document.getElementById('proj-qr-overlay');
+const projQrImgLarge = document.getElementById('proj-qr-img-large');
+const projJoinUrlLarge = document.getElementById('proj-join-url-large');
 const roundNumber = document.getElementById('round-number');
 const timerBarWrap = document.getElementById('timer-bar-wrap');
 const timerBarFill = document.getElementById('timer-bar-fill');
@@ -100,16 +103,19 @@ async function fetchInfo() {
     const res = await fetch(apiUrl);
     const data = await res.json();
     if (data.qrCodeDataUrl) {
-      projQrImg.src = data.qrCodeDataUrl;
+      if (projQrImg) projQrImg.src = data.qrCodeDataUrl;
+      if (projQrImgLarge) projQrImgLarge.src = data.qrCodeDataUrl;
     }
     if (data.joinUrl) {
-      projJoinUrl.textContent = data.joinUrl;
+      if (projJoinUrl) projJoinUrl.textContent = data.joinUrl;
+      if (projJoinUrlLarge) projJoinUrlLarge.textContent = data.joinUrl;
     }
     if (data.state) {
       projectorState = data.state;
       renderProjector();
       renderScoreboard();
       renderRules();
+      renderQrOverlay();
     }
   } catch (err) {
     console.error('Gagal mengambil info:', err);
@@ -128,6 +134,7 @@ function handleProjectorEvent(event) {
       renderProjector();
       renderScoreboard();
       renderRules();
+      renderQrOverlay();
       if (event.soundTrigger === 'unlock') {
         window.soundEngine.playUnlock();
         showFeedbackFlash('BEL DIBUKA (START)', '#10b981');
@@ -178,6 +185,7 @@ function handleProjectorEvent(event) {
       projectorState.settings = event.settings || projectorState.settings;
       renderScoreboard();
       renderRules();
+      renderQrOverlay();
       break;
 
     case 'JUDGE':
@@ -228,6 +236,11 @@ function renderRules() {
   const s = projectorState.settings || {};
   if (ruleCorrect) ruleCorrect.textContent = formatSigned(s.pointsCorrect ?? 100);
   if (ruleWrong) ruleWrong.textContent = formatSigned(s.pointsWrong ?? -50);
+}
+
+function renderQrOverlay() {
+  if (!projQrOverlay) return;
+  projQrOverlay.style.display = projectorState.settings?.showQr ? 'flex' : 'none';
 }
 
 // 4b. Papan Skor Peserta

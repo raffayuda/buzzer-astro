@@ -38,6 +38,7 @@ const emptyQueueEl = document.getElementById('empty-queue');
 
 const qrImg = document.getElementById('qr-img');
 const joinLink = document.getElementById('join-link');
+const btnToggleQr = document.getElementById('btn-toggle-qr');
 const settingRoundType = document.getElementById('setting-round-type');
 const settingMode = document.getElementById('setting-mode');
 const settingTimer = document.getElementById('setting-timer');
@@ -466,6 +467,17 @@ if (btnTimer) {
 }
 
 // Settings Listeners
+if (btnToggleQr) {
+  btnToggleQr.addEventListener('click', () => {
+    const nextShowQr = !Boolean(hostState.settings?.showQr);
+    sendControl('settings', { showQr: nextShowQr });
+    showHostToast(
+      nextShowQr ? 'QR Besar Ditampilkan di Proyektor' : 'QR Disembunyikan dari Proyektor',
+      nextShowQr ? '#059669' : '#64748b'
+    );
+  });
+}
+
 if (settingRoundType) {
   settingRoundType.addEventListener('change', () => {
     sendControl('settings', { roundType: settingRoundType.value });
@@ -631,6 +643,12 @@ function renderScoreSettings() {
   const s = hostState.settings || {};
   const isGroup = s.roundType === 'group';
   if (settingRoundType) settingRoundType.value = isGroup ? 'group' : 'individual';
+
+  if (btnToggleQr) {
+    const qrShown = Boolean(s.showQr);
+    btnToggleQr.textContent = qrShown ? 'Sembunyikan QR dari Proyektor' : 'Tampilkan QR Besar di Proyektor';
+    btnToggleQr.style.background = qrShown ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : '';
+  }
 
   const scoreboardCard = document.getElementById('host-scoreboard-card');
   if (scoreboardCard) scoreboardCard.style.display = isGroup ? 'block' : 'none';
