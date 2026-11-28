@@ -118,12 +118,12 @@ const state = {
   // Alias aktif yang menunjuk ke scoreboards[settings.roundType]: [{ id, name, color, score }]
   teams: [],
   settings: {
-    roundType: 'individual', // 'individual' (babak individu, bebas ketik nama) | 'group' (babak kelompok, pilih tim terdaftar)
+    roundType: 'individual', // 'individual' (babak individu, bebas ketik nama, tanpa poin) | 'group' (babak kelompok, pilih tim terdaftar, dengan poin)
     mode: 'all', // 'all' (semua urutan) | 'first_only' (kunci langsung setelah #1)
     timerSeconds: 5,
-    showScoreboard: true, // tampilkan papan skor di layar proyektor
-    pointsCorrect: 10, // poin default jawaban benar (tombol cepat di antrean)
-    pointsWrong: -5 // poin default jawaban salah (tombol cepat di antrean)
+    showScoreboard: true, // tampilkan papan skor di layar proyektor (khusus babak kelompok)
+    pointsCorrect: 100, // poin default jawaban benar (babak kelompok)
+    pointsWrong: -50 // poin default jawaban salah (babak kelompok)
   }
 };
 state.teams = state.scoreboards[state.settings.roundType];
@@ -178,8 +178,7 @@ function sanitizeTeamList(list) {
 }
 
 function syncActiveTeams() {
-  const key = state.settings.roundType === 'group' ? 'group' : 'individual';
-  state.teams = state.scoreboards[key];
+  state.teams = state.settings.roundType === 'group' ? state.scoreboards.group : [];
 }
 
 function loadScoreboard() {
@@ -371,6 +370,10 @@ function handleBuzz({ id, name, color, teamId } = {}) {
     return { success: false, error: 'Bel sudah didahului peserta lain!' };
   }
 
+  if (state.buzzList.some(b => b.judged === 'correct')) {
+    return { success: false, error: 'Soal sudah terjawab benar! Tunggu ronde berikutnya.' };
+  }
+
   // Cek apakah peserta ini sudah menekan bel di ronde ini
   const existingIndex = state.buzzList.findIndex(
     item => (cleanId && item.id === cleanId) || item.name.toLowerCase() === cleanName.toLowerCase()
@@ -454,29 +457,37 @@ function handleJudge(payload = {}) {
     return { success: false, error: `${buzz.name} sudah dinilai ${result === 'correct' ? 'BENAR' : 'SALAH'}` };
   }
 
-  let team = findTeam({ id: buzz.teamId, name: buzz.name });
-  const previousDelta = team ? buzz.judgedDelta : 0;
+  let team = null;
+  let previousDelta = 0;
 
-  // Batalkan poin penilaian sebelumnya (jika juri mengoreksi / membatalkan)
-  if (team && previousDelta) team.score -= previousDelta;
+  if (state.settings.roundType === 'group') {
+    team = findTeam({ id: buzz.teamId, name: buzz.name });
+    previousDelta = team ? buzz.judgedDelta : 0;
 
-  if (result === 'undo') {
-    buzz.judged = null;
-    buzz.judgedDelta = 0;
+    // Batalkan poin penilaian sebelumnya (jika juri mengoreksi / membatalkan)
+    if (team && previousDelta) team.score -= previousDelta;
+
+    if (result === 'undo') {
+      buzz.judged = null;
+      buzz.judgedDelta = 0;
+    } else {
+      const points = result === 'correct' ? state.settings.pointsCorrect : state.settings.pointsWrong;
+      if (!team && points !== 0) {
+        const created = addTeam(buzz.name, buzz.color);
+        if (created.error) return { success: false, error: created.error };
+        team = created.team;
+      }
+      if (team) {
+        team.score += points;
+        buzz.teamId = team.id;
+      }
+      buzz.judged = result;
+      buzz.judgedDelta = team ? points : 0;
+    }
   } else {
-    const points = result === 'correct' ? state.settings.pointsCorrect : state.settings.pointsWrong;
-    if (!team && points !== 0) {
-      const created = addTeam(buzz.name, buzz.color);
-      // team === null di sini, jadi belum ada poin yang berubah
-      if (created.error) return { success: false, error: created.error };
-      team = created.team;
-    }
-    if (team) {
-      team.score += points;
-      buzz.teamId = team.id;
-    }
-    buzz.judged = result;
-    buzz.judgedDelta = team ? points : 0;
+    // Babak individu: tidak menggunakan sistem poin / papan skor
+    buzz.judged = result === 'undo' ? null : result;
+    buzz.judgedDelta = 0;
   }
 
   const netDelta = buzz.judgedDelta - previousDelta;

@@ -279,8 +279,8 @@ function renderProfile() {
   profileIndicator.style.backgroundColor = participant.color;
   profileIndicator.style.color = participant.color;
 
-  const team = findMyTeam();
-  const scoreVisible = Boolean(team) && serverState.settings?.showScoreboard !== false;
+  const team = isTeamMode() ? findMyTeam() : null;
+  const scoreVisible = isTeamMode() && Boolean(team) && serverState.settings?.showScoreboard !== false;
   profileScore.style.display = scoreVisible ? 'inline-flex' : 'none';
   if (scoreVisible) profileScore.textContent = `${team.score.toLocaleString('id-ID')} poin`;
 }
@@ -290,20 +290,26 @@ function renderProfile() {
 // ---------------------------------------------------------------------------
 function renderRules() {
   const s = serverState.settings || {};
-  const correct = s.pointsCorrect ?? 10;
-  const wrong = s.pointsWrong ?? -5;
-  const rules = [
-    ['up', `Jawaban <strong>BENAR</strong>: <strong>${formatSigned(correct)} poin</strong>`],
-    ['down', wrong === 0
-      ? 'Jawaban <strong>SALAH</strong>: <strong>tidak mengurangi poin</strong>'
-      : `Jawaban <strong>SALAH</strong>: <strong>${formatSigned(wrong)} poin</strong>`],
-    ['info', `Tekan bel <strong>hanya setelah juri membuka bel</strong>. Satu ${s.roundType === 'group' ? 'kelompok' : 'peserta'} hanya bisa menekan sekali per soal.`],
+  const isGroup = isTeamMode();
+  const correct = s.pointsCorrect ?? 100;
+  const wrong = s.pointsWrong ?? -50;
+  const rules = [];
+  if (isGroup) {
+    rules.push(
+      ['up', `Jawaban <strong>BENAR</strong>: <strong>${formatSigned(correct)} poin</strong>`],
+      ['down', wrong === 0
+        ? 'Jawaban <strong>SALAH</strong>: <strong>tidak mengurangi poin</strong>'
+        : `Jawaban <strong>SALAH</strong>: <strong>${formatSigned(wrong)} poin</strong>`]
+    );
+  }
+  rules.push(
+    ['info', `Tekan bel <strong>hanya setelah juri membuka bel</strong>. Satu ${isGroup ? 'kelompok' : 'peserta'} hanya bisa menekan sekali per soal.`],
     ['info', s.mode === 'first_only'
-      ? `Hanya <strong>${s.roundType === 'group' ? 'kelompok' : 'peserta'} tercepat</strong> yang mendapat kesempatan menjawab.`
-      : 'Urutan bel dicatat. Jika jawaban salah, kesempatan berpindah ke <strong>urutan berikutnya</strong>.'],
+      ? `Hanya <strong>${isGroup ? 'kelompok' : 'peserta'} tercepat</strong> yang mendapat kesempatan menjawab.`
+      : 'Urutan bel dicatat. Jika jawaban salah/tidak bisa menjawab, kesempatan berpindah ke <strong>urutan berikutnya</strong>.'],
     ['info', `Waktu menjawab: <strong>${Number(s.timerSeconds) || 5} detik</strong> setelah juri memulai hitung mundur.`],
     ['info', 'Keputusan juri bersifat <strong>final</strong>.']
-  ];
+  );
   rulesList.innerHTML = rules
     .map(([kind, html]) => `<li class="rule-item rule-${kind}">${html}</li>`)
     .join('');
@@ -311,12 +317,12 @@ function renderRules() {
 
 function renderScoreboard() {
   const list = teams();
-  const visible = list.length > 0 && serverState.settings?.showScoreboard !== false;
+  const visible = isTeamMode() && list.length > 0 && serverState.settings?.showScoreboard !== false;
   scoreSection.style.display = visible ? 'block' : 'none';
   if (!visible) return;
   const scoreTitleEl = scoreSection.querySelector('.window-title');
   if (scoreTitleEl) {
-    scoreTitleEl.textContent = isTeamMode() ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
+    scoreTitleEl.textContent = 'PAPAN SKOR KELOMPOK';
   }
 
   const myTeam = findMyTeam();
@@ -370,7 +376,8 @@ function showVerdict(result, points) {
   } else {
     const correct = result === 'correct';
     verdictBanner.className = `verdict-banner ${correct ? 'is-up' : 'is-down'}`;
-    verdictBanner.textContent = `${correct ? 'BENAR!' : 'SALAH'} ${points ? `${formatSigned(points)} poin` : ''}`.trim();
+    const ptsText = isTeamMode() && points ? ` ${formatSigned(points)} poin` : '';
+    verdictBanner.textContent = `${correct ? 'BENAR!' : 'SALAH'}${ptsText}`.trim();
     if ('vibrate' in navigator) {
       try {
         navigator.vibrate(correct ? [80, 40, 80] : [300]);
@@ -453,6 +460,24 @@ function handleServerEvent(event) {
       renderScoreboard();
       if (isOnBuzzerScreen() && isMine(event.buzz)) {
         showVerdict(event.result, event.points);
+      }
+      if (isOnBuzzerScreen()) {
+        if (event.result === 'correct') {
+          if (!hasBuzzedThisRound) {
+            buzzerBtn.disabled = true;
+            statusText.textContent = 'SOAL SUDAH DIJAWAB BENAR';
+            statusText.className = 'game-status-text status-txt-locked';
+          }
+        } else {
+          const nextTurn = (serverState.buzzList || []).find(b => !b.judged);
+          if (nextTurn && isMine(nextTurn)) {
+            statusText.textContent = 'GILIRAN ANDA MENJAWAB!';
+            statusText.className = 'game-status-text status-txt-active';
+            if ('vibrate' in navigator) {
+              try { navigator.vibrate([120, 60, 120]); } catch {}
+            }
+          }
+        }
       }
       break;
 

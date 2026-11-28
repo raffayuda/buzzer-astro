@@ -116,16 +116,8 @@ function handleHostEvent(event) {
 
   switch (event.type) {
     case 'STATE_UPDATE':
-      if (hostTimerInterval) {
-        clearInterval(hostTimerInterval);
-        hostTimerInterval = null;
-        if (btnTimer) {
-          btnTimer.style.borderColor = '';
-          btnTimer.style.color = '';
-        }
-        const defaultSec = hostState.settings?.timerSeconds || 5;
-        if (timerDisplayBtn) timerDisplayBtn.textContent = `${defaultSec}s`;
-      }
+      stopHostTimer();
+      window.soundEngine.stopAll();
       hostState = event.state;
       renderState();
       break;
@@ -173,6 +165,7 @@ function handleHostEvent(event) {
       break;
 
     case 'JUDGE':
+      stopHostTimer();
       hostState.teams = event.teams || [];
       hostState.buzzList = event.buzzList || [];
       renderBuzzList(hostState.buzzList);
@@ -184,7 +177,8 @@ function handleHostEvent(event) {
           showHostToast(`Penilaian ${event.buzz.name} dibatalkan`, '#64748b');
         } else {
           const label = event.result === 'correct' ? 'BENAR' : 'SALAH';
-          showHostToast(`${event.buzz.name}: ${label} ${formatDelta(event.points)} poin`, event.result === 'correct' ? '#059669' : '#e11d48');
+          const ptsText = (hostState.settings?.roundType === 'group' && event.points) ? ` ${formatDelta(event.points)} poin` : '';
+          showHostToast(`${event.buzz.name}: ${label}${ptsText}`, event.result === 'correct' ? '#059669' : '#e11d48');
         }
       }
       break;
@@ -238,30 +232,40 @@ function renderBuzzList(list) {
   if (queueCountEl) queueCountEl.textContent = `${list.length} Peserta`;
   buzzListEl.innerHTML = '';
 
+  const isGroup = hostState.settings?.roundType === 'group';
+  const activeTurn = list.find(b => !b.judged);
+
   list.forEach(item => {
     const isFirst = item.rank === 1;
+    const isActiveTurn = activeTurn && activeTurn.rank === item.rank;
     const deltaText = isFirst ? 'Pemenang Bel (0 ms)' : `+${(item.deltaMs / 1000).toFixed(3)}s (+${item.deltaMs} ms)`;
 
     const div = document.createElement('div');
-    div.className = `buzz-item ${isFirst ? 'rank-1' : ''}`;
-    const pc = Number(hostState.settings?.pointsCorrect ?? 10);
-    const pw = Number(hostState.settings?.pointsWrong ?? -5);
+    div.className = `buzz-item ${isActiveTurn ? 'rank-1' : ''}`;
+    const pc = Number(hostState.settings?.pointsCorrect ?? 100);
+    const pw = Number(hostState.settings?.pointsWrong ?? -50);
     if (item.judged) div.classList.add(item.judged === 'correct' ? 'is-judged-correct' : 'is-judged-wrong');
+
+    const ptsUp = isGroup ? ` ${formatDelta(pc)}` : '';
+    const ptsDown = isGroup ? ` ${formatDelta(pw)}` : '';
+    const ptsBadge = (isGroup && item.judgedDelta) ? ` ${formatDelta(item.judgedDelta)}` : '';
 
     const actions = item.judged
       ? `<span class="judge-badge ${item.judged === 'correct' ? 'is-up' : 'is-down'}">
-           ${item.judged === 'correct' ? '✓ BENAR' : '✗ SALAH'} ${formatDelta(item.judgedDelta)}
+           ${item.judged === 'correct' ? '✓ BENAR' : '✗ SALAH'}${ptsBadge}
          </span>
          <button type="button" class="btn-quick-score is-muted" data-result="${item.judged === 'correct' ? 'wrong' : 'correct'}" title="Koreksi penilaian">Ubah</button>
-         <button type="button" class="btn-quick-score is-muted" data-result="undo" title="Batalkan penilaian & kembalikan poin">Batal</button>`
-      : `<button type="button" class="btn-quick-score is-up" data-result="correct" title="Jawaban benar">Benar ${formatDelta(pc)}</button>
-         <button type="button" class="btn-quick-score is-down" data-result="wrong" title="Jawaban salah">Salah ${formatDelta(pw)}</button>`;
+         <button type="button" class="btn-quick-score is-muted" data-result="undo" title="Batalkan penilaian">Batal</button>`
+      : `<button type="button" class="btn-quick-score is-up" data-result="correct" title="Jawaban benar">Benar${ptsUp}</button>
+         <button type="button" class="btn-quick-score is-down" data-result="wrong" title="Jawaban salah">Salah${ptsDown}</button>`;
+
+    const turnTag = isActiveTurn && !isFirst ? ' <span style="font-size:0.7rem;font-weight:700;color:#059669;background:#dcfce7;padding:2px 6px;border-radius:999px;margin-left:6px;">Giliran Menjawab</span>' : '';
 
     div.innerHTML = `
       <div class="buzz-rank-badge">#${item.rank}</div>
       <div class="buzz-user-info">
         <span class="participant-indicator team-indicator" style="background: ${escapeHtml(item.color)}; color: ${escapeHtml(item.color)};"></span>
-        <span class="buzz-user-name">${escapeHtml(item.name)}</span>
+        <span class="buzz-user-name">${escapeHtml(item.name)}${turnTag}</span>
       </div>
       <div class="buzz-delta-time">${deltaText}</div>
       <div class="buzz-score-actions">${actions}</div>
@@ -573,6 +577,19 @@ if (btnRoundDec) {
 
 // Helper Countdown Timer di Sisi Host
 let hostTimerInterval = null;
+function stopHostTimer() {
+  if (hostTimerInterval) {
+    clearInterval(hostTimerInterval);
+    hostTimerInterval = null;
+  }
+  if (btnTimer) {
+    btnTimer.style.borderColor = '';
+    btnTimer.style.color = '';
+  }
+  const defaultSec = hostState.settings?.timerSeconds || 5;
+  if (timerDisplayBtn) timerDisplayBtn.textContent = `${defaultSec}s`;
+}
+
 function handleHostTimer(seconds) {
   if (hostTimerInterval) clearInterval(hostTimerInterval);
   let remaining = seconds;
@@ -587,14 +604,7 @@ function handleHostTimer(seconds) {
     if (remaining > 0) {
       if (timerDisplayBtn) timerDisplayBtn.textContent = `${remaining}s`;
     } else {
-      clearInterval(hostTimerInterval);
-      hostTimerInterval = null;
-      if (btnTimer) {
-        btnTimer.style.borderColor = '';
-        btnTimer.style.color = '';
-      }
-      const defaultSec = hostState.settings?.timerSeconds || 5;
-      if (timerDisplayBtn) timerDisplayBtn.textContent = `${defaultSec}s`;
+      stopHostTimer();
     }
   }, 1000);
 }
@@ -621,27 +631,34 @@ function renderScoreSettings() {
   const s = hostState.settings || {};
   const isGroup = s.roundType === 'group';
   if (settingRoundType) settingRoundType.value = isGroup ? 'group' : 'individual';
+
+  const scoreboardCard = document.getElementById('host-scoreboard-card');
+  if (scoreboardCard) scoreboardCard.style.display = isGroup ? 'block' : 'none';
+
+  const truthWrap = document.getElementById('sfx-truth-points-wrap');
+  const lieWrap = document.getElementById('sfx-lie-points-wrap');
+  if (truthWrap) truthWrap.style.display = isGroup ? 'inline' : 'none';
+  if (lieWrap) lieWrap.style.display = isGroup ? 'inline' : 'none';
+
   const sbTitle = document.getElementById('host-scoreboard-title');
-  if (sbTitle) sbTitle.textContent = isGroup ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
+  if (sbTitle) sbTitle.textContent = 'PAPAN SKOR KELOMPOK';
   if (teamNameInput) {
-    teamNameInput.placeholder = isGroup
-      ? 'Nama kelompok (mis. Tim A — SMAN 1)'
-      : 'Nama peserta (opsional, otomatis terbuat saat dinilai)';
+    teamNameInput.placeholder = 'Nama kelompok (mis. Tim A — SMAN 1)';
   }
   const addBtn = teamAddForm?.querySelector('button[type="submit"]');
-  if (addBtn) addBtn.textContent = isGroup ? '+ Tambah Kelompok' : '+ Tambah Peserta';
-  if (btnTeamsClear) btnTeamsClear.textContent = isGroup ? 'Hapus Semua Kelompok' : 'Hapus Semua Peserta';
+  if (addBtn) addBtn.textContent = '+ Tambah Kelompok';
+  if (btnTeamsClear) btnTeamsClear.textContent = 'Hapus Semua Kelompok';
 
   const truthPoints = document.getElementById('sfx-truth-points');
   const liePoints = document.getElementById('sfx-lie-points');
-  if (truthPoints) truthPoints.textContent = formatDelta(s.pointsCorrect ?? 10);
-  if (liePoints) liePoints.textContent = formatDelta(s.pointsWrong ?? -5);
+  if (truthPoints) truthPoints.textContent = formatDelta(s.pointsCorrect ?? 100);
+  if (liePoints) liePoints.textContent = formatDelta(s.pointsWrong ?? -50);
   if (settingShowScoreboard) settingShowScoreboard.checked = s.showScoreboard !== false;
   if (settingPointsCorrect && document.activeElement !== settingPointsCorrect) {
-    settingPointsCorrect.value = s.pointsCorrect ?? 10;
+    settingPointsCorrect.value = s.pointsCorrect ?? 100;
   }
   if (settingPointsWrong && document.activeElement !== settingPointsWrong) {
-    settingPointsWrong.value = s.pointsWrong ?? -5;
+    settingPointsWrong.value = s.pointsWrong ?? -50;
   }
 }
 

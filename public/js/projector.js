@@ -122,11 +122,8 @@ function handleProjectorEvent(event) {
 
   switch (event.type) {
     case 'STATE_UPDATE':
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        if (timerBarWrap) timerBarWrap.style.display = 'none';
-      }
+      stopTimer();
+      window.soundEngine.stopAll();
       projectorState = event.state;
       renderProjector();
       renderScoreboard();
@@ -152,9 +149,11 @@ function handleProjectorEvent(event) {
 
     case 'PLAY_SOUND':
       if (event.sound === 'truth' || event.sound === 'correct') {
+        stopTimer();
         window.soundEngine.playTruth();
         showFeedbackFlash('TRUTH (BENAR)', '#10b981');
       } else if (event.sound === 'lie' || event.sound === 'wrong') {
+        stopTimer();
         window.soundEngine.playLie();
         showFeedbackFlash('LIE (SALAH)', '#f43f5e');
       } else if (event.sound === 'buzzer') {
@@ -182,6 +181,7 @@ function handleProjectorEvent(event) {
       break;
 
     case 'JUDGE':
+      stopTimer();
       projectorState.teams = event.teams || [];
       projectorState.buzzList = event.buzzList || [];
       renderProjector();
@@ -190,7 +190,8 @@ function handleProjectorEvent(event) {
       else if (event.sound === 'lie') window.soundEngine.playLie();
       if (event.buzz && event.result !== 'undo') {
         const correct = event.result === 'correct';
-        const pts = event.points ? ` ${formatSigned(event.points)}` : '';
+        const isGroup = projectorState.settings?.roundType === 'group';
+        const pts = (isGroup && event.points) ? ` ${formatSigned(event.points)}` : '';
         showFeedbackFlash(`${event.buzz.name} — ${correct ? 'BENAR' : 'SALAH'}${pts}`, correct ? '#10b981' : '#f43f5e');
       }
       break;
@@ -216,15 +217,17 @@ function renderVerdict(el, buzz) {
     return;
   }
   const correct = buzz.judged === 'correct';
+  const isGroup = projectorState.settings?.roundType === 'group';
+  const deltaText = (isGroup && buzz.judgedDelta) ? ` ${formatSigned(buzz.judgedDelta)}` : '';
   el.className = `verdict-badge ${el.classList.contains('verdict-sm') ? 'verdict-sm ' : ''}${correct ? 'is-up' : 'is-down'}`;
-  el.textContent = `${correct ? '✓ BENAR' : '✗ SALAH'}${buzz.judgedDelta ? ` ${formatSigned(buzz.judgedDelta)}` : ''}`;
+  el.textContent = `${correct ? '✓ BENAR' : '✗ SALAH'}${deltaText}`;
   el.style.display = 'inline-flex';
 }
 
 function renderRules() {
   const s = projectorState.settings || {};
-  if (ruleCorrect) ruleCorrect.textContent = formatSigned(s.pointsCorrect ?? 10);
-  if (ruleWrong) ruleWrong.textContent = formatSigned(s.pointsWrong ?? -5);
+  if (ruleCorrect) ruleCorrect.textContent = formatSigned(s.pointsCorrect ?? 100);
+  if (ruleWrong) ruleWrong.textContent = formatSigned(s.pointsWrong ?? -50);
 }
 
 // 4b. Papan Skor Peserta
@@ -235,13 +238,12 @@ const scoreCards = new Map(); // id -> { el, nameEl, scoreEl, shown, anim }
 
 function renderScoreboard(change = null) {
   if (!scoreboardEl || !scoreboardGrid) return;
+  const isGroup = projectorState.settings?.roundType === 'group';
   if (scoreboardTitleEl) {
-    scoreboardTitleEl.textContent = projectorState.settings?.roundType === 'group'
-      ? 'PAPAN SKOR KELOMPOK'
-      : 'PAPAN SKOR INDIVIDU';
+    scoreboardTitleEl.textContent = 'PAPAN SKOR KELOMPOK';
   }
   const teams = projectorState.teams || [];
-  const visible = (projectorState.settings?.showScoreboard !== false) && teams.length > 0;
+  const visible = isGroup && (projectorState.settings?.showScoreboard !== false) && teams.length > 0;
   scoreboardEl.style.display = visible ? 'flex' : 'none';
   document.body.classList.toggle('has-scoreboard', visible);
 
@@ -372,28 +374,48 @@ function renderProjector() {
     standbyView.style.display = 'none';
     winnerView.style.display = 'flex';
 
-    // Juara 1 (Pemenang Bel)
-    const champ = list[0];
-    championName.textContent = champ.name;
-    championName.style.textShadow = 'none';
-    renderVerdict(championVerdict, champ);
+    // Tentukan giliran menjawab saat ini (peserta teratas yang belum dinilai, atau pemenang yang benar, atau peserta terakhir)
+    const activeTurn = list.find(b => !b.judged) || list.find(b => b.judged === 'correct') || list[list.length - 1];
+    const rankBadgeEl = document.querySelector('.champion-rank-badge');
+    const timeBadgeEl = document.querySelector('.champion-time-badge');
 
-    // Posisi #2 dan #3
-    if (list.length > 1) {
+    if (rankBadgeEl) {
+      if (activeTurn.judged === 'correct') rankBadgeEl.textContent = `JAWABAN BENAR (#${activeTurn.rank})`;
+      else if (activeTurn.judged === 'wrong') rankBadgeEl.textContent = 'SEMUA SALAH — LANJUT RONDE BERIKUTNYA';
+      else if (activeTurn.rank === 1) rankBadgeEl.textContent = 'PEMENANG BEL TERCEPAT';
+      else rankBadgeEl.textContent = `GILIRAN MENJAWAB (#${activeTurn.rank})`;
+    }
+    if (timeBadgeEl) {
+      timeBadgeEl.textContent = activeTurn.rank === 1
+        ? 'WAKTU TERCEPAT (0 ms)'
+        : `ANTREAN #${activeTurn.rank} (+${(activeTurn.deltaMs / 1000).toFixed(3)}s)`;
+    }
+
+    championName.textContent = activeTurn.name;
+    championName.style.textShadow = 'none';
+    renderVerdict(championVerdict, activeTurn);
+
+    // Antrean lainnya selain yang sedang di-spotlight
+    const others = list.filter(b => b.rank !== activeTurn.rank);
+    if (others.length > 0) {
       runnersRow.style.display = 'flex';
 
-      // Posisi #2
+      const r1 = others[0];
+      const r1RankEl = runner2.querySelector('.runner-rank');
       runner2.style.display = 'flex';
-      runner2Name.textContent = list[1].name;
-      runner2Delta.textContent = `+${(list[1].deltaMs / 1000).toFixed(3)}s`;
-      renderVerdict(runner2Verdict, list[1]);
+      if (r1RankEl) r1RankEl.textContent = `#${r1.rank}`;
+      runner2Name.textContent = r1.name;
+      runner2Delta.textContent = r1.rank === 1 ? '0 ms' : `+${(r1.deltaMs / 1000).toFixed(3)}s`;
+      renderVerdict(runner2Verdict, r1);
 
-      // Posisi #3
-      if (list.length > 2) {
+      if (others.length > 1) {
+        const r2 = others[1];
+        const r2RankEl = runner3.querySelector('.runner-rank');
         runner3.style.display = 'flex';
-        runner3Name.textContent = list[2].name;
-        runner3Delta.textContent = `+${(list[2].deltaMs / 1000).toFixed(3)}s`;
-        renderVerdict(runner3Verdict, list[2]);
+        if (r2RankEl) r2RankEl.textContent = `#${r2.rank}`;
+        runner3Name.textContent = r2.name;
+        runner3Delta.textContent = r2.rank === 1 ? '0 ms' : `+${(r2.deltaMs / 1000).toFixed(3)}s`;
+        renderVerdict(runner3Verdict, r2);
       } else {
         runner3.style.display = 'none';
       }
@@ -406,6 +428,14 @@ function renderProjector() {
 }
 
 // 5. Animasi Countdown Timer Bar
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  if (timerBarWrap) timerBarWrap.style.display = 'none';
+}
+
 function startTimer(seconds) {
   if (timerInterval) clearInterval(timerInterval);
 

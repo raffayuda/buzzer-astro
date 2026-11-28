@@ -60,10 +60,22 @@ class SoundEngine {
     this.muted = isMuted;
   }
 
+  // Hentikan seluruh efek suara yang sedang diputar agar tidak bertumpuk (overlap)
+  stopAll() {
+    [this.audioTruth, this.audioLie, this.audioBuzzer].forEach(audio => {
+      if (!audio) return;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {}
+    });
+  }
+
   // Helper pemutaran audio (memanfaatkan preloaded instance untuk 0 latency)
   playAudioFile(src) {
     if (this.muted) return;
     try {
+      this.stopAll();
       let sound = null;
       if (src === this.truthPath && this.audioTruth) {
         sound = this.audioTruth;
