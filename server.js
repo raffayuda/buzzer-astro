@@ -302,9 +302,14 @@ function serveHtml(fileName) {
   };
 }
 
-// Static assets (melayani baik di root maupun di subpath /buzzer)
-app.use('/buzzer', express.static(path.join(__dirname, 'public')));
-app.use(express.static(path.join(__dirname, 'public')));
+// Static assets (melayani baik di root maupun di subpath /buzzer, no-cache agar update langsung terbaca)
+const staticOpts = {
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  }
+};
+app.use('/buzzer', express.static(path.join(__dirname, 'public'), staticOpts));
+app.use(express.static(path.join(__dirname, 'public'), staticOpts));
 app.use('/buzzer/media', express.static(path.join(__dirname, 'media')));
 app.use('/media', express.static(path.join(__dirname, 'media')));
 
