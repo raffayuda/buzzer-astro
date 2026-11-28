@@ -1210,6 +1210,12 @@ body::before {
   gap: 1rem;
 }
 
+.projector-footer-minimal {
+  justify-content: flex-end;
+  width: fit-content;
+  margin-left: auto;
+}
+
 .qr-widget {
   display: flex;
   align-items: center;
@@ -1721,6 +1727,19 @@ body.has-scoreboard .projector-stage {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 1rem;
+}
+
+.scoreboard-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 0.85rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px dashed var(--border-tint);
+  color: var(--text-muted);
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .score-card {

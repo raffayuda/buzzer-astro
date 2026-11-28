@@ -329,7 +329,7 @@ function renderScoreboard(change = null) {
     scoreboardTitleEl.textContent = rt === 'group' ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
   }
   const teams = projectorState.teams || [];
-  const visible = hasPts && (projectorState.settings?.showScoreboard !== false) && teams.length > 0;
+  const visible = hasPts && (projectorState.settings?.showScoreboard !== false);
   scoreboardEl.style.display = visible ? 'flex' : 'none';
   document.body.classList.toggle('has-scoreboard', visible);
 
@@ -341,6 +341,20 @@ function renderScoreboard(change = null) {
       scoreCards.delete(id);
     }
   }
+
+  let emptyEl = scoreboardGrid.querySelector('.scoreboard-empty');
+  if (teams.length === 0) {
+    if (!emptyEl) {
+      emptyEl = document.createElement('div');
+      emptyEl.className = 'scoreboard-empty';
+      emptyEl.textContent = rt === 'group'
+        ? 'Menunggu daftar kelompok dari panel juri...'
+        : 'Skor peserta akan tampil otomatis setelah juri menilai jawaban.';
+      scoreboardGrid.appendChild(emptyEl);
+    }
+    return;
+  }
+  if (emptyEl) emptyEl.remove();
 
   const maxScore = teams.length ? Math.max(...teams.map(t => t.score)) : 0;
   const leaderCount = teams.filter(t => t.score === maxScore).length;
