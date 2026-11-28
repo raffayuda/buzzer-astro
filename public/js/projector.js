@@ -229,11 +229,17 @@ function renderRules() {
 
 // 4b. Papan Skor Peserta
 const scoreboardEl = document.getElementById('scoreboard');
+const scoreboardTitleEl = document.getElementById('scoreboard-title');
 const scoreboardGrid = document.getElementById('scoreboard-grid');
 const scoreCards = new Map(); // id -> { el, nameEl, scoreEl, shown, anim }
 
 function renderScoreboard(change = null) {
   if (!scoreboardEl || !scoreboardGrid) return;
+  if (scoreboardTitleEl) {
+    scoreboardTitleEl.textContent = projectorState.settings?.roundType === 'group'
+      ? 'PAPAN SKOR KELOMPOK'
+      : 'PAPAN SKOR INDIVIDU';
+  }
   const teams = projectorState.teams || [];
   const visible = (projectorState.settings?.showScoreboard !== false) && teams.length > 0;
   scoreboardEl.style.display = visible ? 'flex' : 'none';

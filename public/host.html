@@ -146,7 +146,7 @@
           <div class="window-titlebar">
             <div class="window-dot-group">
               <span class="window-close-dot"></span>
-              <span class="window-title">PAPAN SKOR PESERTA</span>
+              <span id="host-scoreboard-title" class="window-title">PAPAN SKOR INDIVIDU</span>
             </div>
             <label class="astro-pill pill-white score-toggle" title="Tampilkan / sembunyikan papan skor di layar proyektor [S di proyektor]">
               <input type="checkbox" id="setting-show-scoreboard" checked>
@@ -215,6 +215,14 @@
             <span class="astro-pill pill-white" style="font-size: 0.65rem; padding: 0.2rem 0.6rem;">CONFIG</span>
           </div>
           <div class="window-body">
+            <div class="form-group">
+              <label class="form-label" for="setting-round-type">Jenis Babak</label>
+              <select id="setting-round-type" class="form-input" style="cursor: pointer;">
+                <option value="individual">Babak Individu (Peserta ketik nama sendiri)</option>
+                <option value="group">Babak Kelompok (Peserta pilih kelompok terdaftar)</option>
+              </select>
+            </div>
+
             <div class="form-group">
               <label class="form-label">Mode Buzzer</label>
               <select id="setting-mode" class="form-input" style="cursor: pointer;">

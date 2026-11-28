@@ -38,6 +38,7 @@ const emptyQueueEl = document.getElementById('empty-queue');
 
 const qrImg = document.getElementById('qr-img');
 const joinLink = document.getElementById('join-link');
+const settingRoundType = document.getElementById('setting-round-type');
 const settingMode = document.getElementById('setting-mode');
 const settingTimer = document.getElementById('setting-timer');
 const volumeSlider = document.getElementById('volume-slider');
@@ -153,10 +154,12 @@ function handleHostEvent(event) {
 
     case 'SETTINGS_UPDATE':
       hostState.settings = event.settings;
+      if (settingRoundType) settingRoundType.value = hostState.settings.roundType || 'individual';
       if (settingMode) settingMode.value = hostState.settings.mode;
       if (settingTimer) settingTimer.value = hostState.settings.timerSeconds;
       if (timerDisplayBtn) timerDisplayBtn.textContent = `${hostState.settings.timerSeconds}s`;
       renderScoreSettings();
+      renderTeamList();
       renderBuzzList(hostState.buzzList);
       break;
 
@@ -459,6 +462,12 @@ if (btnTimer) {
 }
 
 // Settings Listeners
+if (settingRoundType) {
+  settingRoundType.addEventListener('change', () => {
+    sendControl('settings', { roundType: settingRoundType.value });
+  });
+}
+
 if (settingMode) {
   settingMode.addEventListener('change', () => {
     sendControl('settings', { mode: settingMode.value });
@@ -610,6 +619,19 @@ function formatDelta(delta) {
 
 function renderScoreSettings() {
   const s = hostState.settings || {};
+  const isGroup = s.roundType === 'group';
+  if (settingRoundType) settingRoundType.value = isGroup ? 'group' : 'individual';
+  const sbTitle = document.getElementById('host-scoreboard-title');
+  if (sbTitle) sbTitle.textContent = isGroup ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
+  if (teamNameInput) {
+    teamNameInput.placeholder = isGroup
+      ? 'Nama kelompok (mis. Tim A — SMAN 1)'
+      : 'Nama peserta (opsional, otomatis terbuat saat dinilai)';
+  }
+  const addBtn = teamAddForm?.querySelector('button[type="submit"]');
+  if (addBtn) addBtn.textContent = isGroup ? '+ Tambah Kelompok' : '+ Tambah Peserta';
+  if (btnTeamsClear) btnTeamsClear.textContent = isGroup ? 'Hapus Semua Kelompok' : 'Hapus Semua Peserta';
+
   const truthPoints = document.getElementById('sfx-truth-points');
   const liePoints = document.getElementById('sfx-lie-points');
   if (truthPoints) truthPoints.textContent = formatDelta(s.pointsCorrect ?? 10);

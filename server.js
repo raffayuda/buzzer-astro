@@ -110,9 +110,15 @@ const state = {
   status: 'LOCKED', // 'LOCKED' | 'ACTIVE' | 'BUZZED'
   round: 1,
   buzzList: [],
-  // Papan skor peserta/tim: [{ id, name, color, score }] (urutan tetap sesuai urutan input)
+  // Papan skor terpisah untuk babak individu vs babak kelompok
+  scoreboards: {
+    individual: [],
+    group: []
+  },
+  // Alias aktif yang menunjuk ke scoreboards[settings.roundType]: [{ id, name, color, score }]
   teams: [],
   settings: {
+    roundType: 'individual', // 'individual' (babak individu, bebas ketik nama) | 'group' (babak kelompok, pilih tim terdaftar)
     mode: 'all', // 'all' (semua urutan) | 'first_only' (kunci langsung setelah #1)
     timerSeconds: 5,
     showScoreboard: true, // tampilkan papan skor di layar proyektor
@@ -120,6 +126,7 @@ const state = {
     pointsWrong: -5 // poin default jawaban salah (tombol cepat di antrean)
   }
 };
+state.teams = state.scoreboards[state.settings.roundType];
 
 // ---------------------------------------------------------------------------
 // Persistensi Papan Skor (agar skor tidak hilang jika server restart)
@@ -140,6 +147,7 @@ function sanitizeColor(color) {
 
 function sanitizeSettings(payload) {
   const out = {};
+  if (payload.roundType === 'individual' || payload.roundType === 'group') out.roundType = payload.roundType;
   if (payload.mode === 'all' || payload.mode === 'first_only') out.mode = payload.mode;
   const timer = Number(payload.timerSeconds);
   if (Number.isInteger(timer) && timer > 0 && timer <= 120) out.timerSeconds = timer;
@@ -156,25 +164,42 @@ function sanitizeSettings(payload) {
   return out;
 }
 
+function sanitizeTeamList(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter(t => t && typeof t.name === 'string' && t.name.trim())
+    .slice(0, MAX_TEAMS)
+    .map(t => ({
+      id: String(t.id || makeId()),
+      name: t.name.trim().slice(0, MAX_NAME_LENGTH),
+      color: sanitizeColor(t.color),
+      score: Number.isFinite(Number(t.score)) ? Number(t.score) : 0
+    }));
+}
+
+function syncActiveTeams() {
+  const key = state.settings.roundType === 'group' ? 'group' : 'individual';
+  state.teams = state.scoreboards[key];
+}
+
 function loadScoreboard() {
   try {
     if (!fs.existsSync(SCORE_FILE)) return;
     const saved = JSON.parse(fs.readFileSync(SCORE_FILE, 'utf-8'));
-    if (Array.isArray(saved.teams)) {
-      state.teams = saved.teams
-        .filter(t => t && typeof t.name === 'string' && t.name.trim())
-        .slice(0, MAX_TEAMS)
-        .map(t => ({
-          id: String(t.id || makeId()),
-          name: t.name.trim().slice(0, MAX_NAME_LENGTH),
-          color: sanitizeColor(t.color),
-          score: Number.isFinite(Number(t.score)) ? Number(t.score) : 0
-        }));
-    }
     if (saved.settings && typeof saved.settings === 'object') {
       state.settings = { ...state.settings, ...sanitizeSettings(saved.settings) };
     }
-    console.log(`Papan skor dimuat: ${state.teams.length} tim (${SCORE_FILE})`);
+    if (saved.scoreboards && typeof saved.scoreboards === 'object') {
+      state.scoreboards.individual = sanitizeTeamList(saved.scoreboards.individual);
+      state.scoreboards.group = sanitizeTeamList(saved.scoreboards.group);
+    } else if (Array.isArray(saved.teams)) {
+      // Migrasi format lama: simpan ke papan skor sesuai roundType aktif
+      state.scoreboards[state.settings.roundType] = sanitizeTeamList(saved.teams);
+    }
+    syncActiveTeams();
+    console.log(
+      `Papan skor dimuat: individu=${state.scoreboards.individual.length}, kelompok=${state.scoreboards.group.length} (${SCORE_FILE})`
+    );
   } catch (err) {
     console.error('Gagal memuat papan skor:', err.message);
   }
@@ -187,7 +212,10 @@ function saveScoreboard() {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const tmp = `${SCORE_FILE}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ teams: state.teams, settings: state.settings }, null, 2));
+      fs.writeFileSync(
+        tmp,
+        JSON.stringify({ scoreboards: state.scoreboards, settings: state.settings }, null, 2)
+      );
       fs.renameSync(tmp, SCORE_FILE);
     } catch (err) {
       console.error('Gagal menyimpan papan skor:', err.message);
@@ -311,14 +339,17 @@ function handleBuzz({ id, name, color, teamId } = {}) {
   let cleanColor = sanitizeColor(color);
   let team = null;
 
-  // Jika panitia sudah mendaftarkan tim, hanya tim terdaftar yang boleh memencet bel
-  if (state.teams.length > 0) {
+  // Pada Babak Kelompok, hanya kelompok terdaftar yang boleh memencet bel.
+  // Pada Babak Individu, semua peserta bebas masuk dan memencet bel dengan namanya sendiri.
+  if (state.settings.roundType === 'group') {
     team = findTeam({ id: typeof teamId === 'string' ? teamId : null, name: cleanName });
     if (!team) {
-      return { success: false, code: 'TEAM_NOT_FOUND', error: 'Tim tidak terdaftar. Pilih tim Anda dari daftar.' };
+      return { success: false, code: 'TEAM_NOT_FOUND', error: 'Kelompok tidak terdaftar. Pilih kelompok Anda dari daftar.' };
     }
     cleanName = team.name;
     cleanColor = team.color;
+  } else if (cleanName) {
+    team = findTeam({ name: cleanName });
   }
 
   if (!cleanName) {
@@ -595,8 +626,10 @@ function handleControl(action, payload = {}) {
 
     case 'team-remove': {
       const before = state.teams.length;
-      state.teams = state.teams.filter(t => t.id !== (payload && payload.id));
-      if (state.teams.length === before) return { success: false, error: 'Tim tidak ditemukan' };
+      const filtered = state.teams.filter(t => t.id !== (payload && payload.id));
+      if (filtered.length === before) return { success: false, error: 'Tim tidak ditemukan' };
+      state.scoreboards[state.settings.roundType] = filtered;
+      syncActiveTeams();
       clearJudgements(payload.id);
       broadcastScores();
       break;
@@ -609,19 +642,35 @@ function handleControl(action, payload = {}) {
       break;
 
     case 'teams-clear':
-      state.teams = [];
+      state.scoreboards[state.settings.roundType] = [];
+      syncActiveTeams();
       clearJudgements();
       broadcastScores();
       break;
 
     case 'settings':
       if (payload) {
+        const prevRoundType = state.settings.roundType;
         state.settings = { ...state.settings, ...sanitizeSettings(payload) };
+        const roundTypeChanged = state.settings.roundType !== prevRoundType;
+        if (roundTypeChanged) {
+          syncActiveTeams();
+          state.status = 'LOCKED';
+          state.buzzList = [];
+        }
         saveScoreboard();
-        broadcast({
-          type: 'SETTINGS_UPDATE',
-          settings: state.settings
-        });
+        if (roundTypeChanged) {
+          broadcast({
+            type: 'STATE_UPDATE',
+            state,
+            soundTrigger: null
+          });
+        } else {
+          broadcast({
+            type: 'SETTINGS_UPDATE',
+            settings: state.settings
+          });
+        }
       }
       break;
 

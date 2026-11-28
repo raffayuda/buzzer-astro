@@ -85,7 +85,7 @@ function teams() {
 }
 
 function isTeamMode() {
-  return teams().length > 0;
+  return serverState.settings?.roundType === 'group';
 }
 
 function findMyTeam() {
@@ -183,11 +183,18 @@ function renderRegistrationForm() {
   teamPickerGroup.style.display = teamMode ? 'block' : 'none';
   playerNameInput.required = !teamMode;
   regSubtitle.textContent = teamMode
-    ? 'Pilih tim Anda yang sudah didaftarkan panitia'
-    : 'Masukkan nama Anda untuk bergabung ke arena bel lomba';
+    ? 'Babak Kelompok — Pilih kelompok Anda yang sudah didaftarkan panitia'
+    : 'Babak Individu — Masukkan nama Anda untuk bergabung ke arena bel lomba';
 
   if (!teamMode) {
     btnJoin.disabled = false;
+    return;
+  }
+
+  if (teams().length === 0) {
+    pickedTeamId = null;
+    teamPicker.innerHTML = '<div style="font-size:0.85rem;color:var(--text-muted);padding:0.75rem;text-align:center;background:var(--bg-surface);border-radius:10px;border:1px dashed var(--border-tint);">Menunggu panitia mendaftarkan daftar kelompok...</div>';
+    btnJoin.disabled = true;
     return;
   }
 
@@ -240,9 +247,13 @@ function isOnBuzzerScreen() {
   return buzzerSection.style.display !== 'none';
 }
 
-// Pastikan profil masih valid terhadap daftar tim terbaru dari panitia
+// Pastikan profil masih valid terhadap mode babak & daftar tim terbaru dari panitia
 function syncProfileWithTeams() {
   if (!isTeamMode()) {
+    if (participant.teamId) {
+      participant.teamId = null;
+      saveProfile();
+    }
     if (isOnBuzzerScreen()) renderProfile();
     else renderRegistrationForm();
     return;
@@ -256,7 +267,7 @@ function syncProfileWithTeams() {
       saveProfile();
     }
   } else if (isOnBuzzerScreen() && participant.name) {
-    showRegistrationScreen('Tim Anda tidak ada di daftar panitia. Silakan pilih tim Anda.');
+    showRegistrationScreen('Babak Kelompok aktif. Silakan pilih kelompok Anda dari daftar.');
     return;
   }
   if (isOnBuzzerScreen()) renderProfile();
@@ -286,9 +297,9 @@ function renderRules() {
     ['down', wrong === 0
       ? 'Jawaban <strong>SALAH</strong>: <strong>tidak mengurangi poin</strong>'
       : `Jawaban <strong>SALAH</strong>: <strong>${formatSigned(wrong)} poin</strong>`],
-    ['info', 'Tekan bel <strong>hanya setelah juri membuka bel</strong>. Satu tim hanya bisa menekan sekali per soal.'],
+    ['info', `Tekan bel <strong>hanya setelah juri membuka bel</strong>. Satu ${s.roundType === 'group' ? 'kelompok' : 'peserta'} hanya bisa menekan sekali per soal.`],
     ['info', s.mode === 'first_only'
-      ? 'Hanya <strong>tim tercepat</strong> yang mendapat kesempatan menjawab.'
+      ? `Hanya <strong>${s.roundType === 'group' ? 'kelompok' : 'peserta'} tercepat</strong> yang mendapat kesempatan menjawab.`
       : 'Urutan bel dicatat. Jika jawaban salah, kesempatan berpindah ke <strong>urutan berikutnya</strong>.'],
     ['info', `Waktu menjawab: <strong>${Number(s.timerSeconds) || 5} detik</strong> setelah juri memulai hitung mundur.`],
     ['info', 'Keputusan juri bersifat <strong>final</strong>.']
@@ -303,6 +314,10 @@ function renderScoreboard() {
   const visible = list.length > 0 && serverState.settings?.showScoreboard !== false;
   scoreSection.style.display = visible ? 'block' : 'none';
   if (!visible) return;
+  const scoreTitleEl = scoreSection.querySelector('.window-title');
+  if (scoreTitleEl) {
+    scoreTitleEl.textContent = isTeamMode() ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
+  }
 
   const myTeam = findMyTeam();
   const sorted = [...list].sort((a, b) => b.score - a.score);
@@ -427,8 +442,8 @@ function handleServerEvent(event) {
 
     case 'SETTINGS_UPDATE':
       serverState.settings = event.settings || serverState.settings;
+      syncProfileWithTeams();
       renderInfoCards();
-      if (isOnBuzzerScreen()) renderProfile();
       break;
 
     case 'JUDGE':
