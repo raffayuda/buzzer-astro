@@ -257,6 +257,8 @@ function escapeHtmlProj(text) {
   return String(text).replace(/[&<>"']/g, m => map[m]);
 }
 
+let podiumRevealed = false;
+
 function renderPodium() {
   if (!projPodiumOverlay || !projPodiumStage) return;
   const rt = projectorState.settings?.roundType;
@@ -264,7 +266,15 @@ function renderPodium() {
   const teams = projectorState.teams || [];
   const show = Boolean(projectorState.settings?.showPodium) && hasPts && teams.length > 0;
   projPodiumOverlay.style.display = show ? 'flex' : 'none';
-  if (!show) return;
+  if (!show) {
+    podiumRevealed = false;
+    return;
+  }
+
+  const animateNow = !podiumRevealed;
+  podiumRevealed = true;
+  projPodiumStage.classList.toggle('no-anim', !animateNow);
+  if (projPodiumRest) projPodiumRest.classList.toggle('no-anim', !animateNow);
 
   if (projPodiumTitle) {
     projPodiumTitle.textContent = rt === 'group' ? 'PODIUM JUARA KELOMPOK' : 'PODIUM JUARA INDIVIDU';

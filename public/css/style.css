@@ -2446,6 +2446,12 @@ body.has-scoreboard .projector-stage {
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
+  animation: podiumHeaderIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes podiumHeaderIn {
+  from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .proj-podium-header h2 {
@@ -2472,7 +2478,67 @@ body.has-scoreboard .projector-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: popChampion 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.podium-col.is-bronze {
+  animation: podiumRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+.podium-col.is-silver {
+  animation: podiumRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.45s both;
+}
+
+.podium-col.is-gold {
+  animation: podiumRiseGold 0.95s cubic-bezier(0.22, 1, 0.36, 1) 2.55s both;
+}
+
+.podium-col.is-gold .podium-card {
+  animation: goldGlow 2.4s ease-in-out 3.5s infinite alternate;
+}
+
+.proj-podium-stage.no-anim .podium-col {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@keyframes podiumRise {
+  0% {
+    opacity: 0;
+    transform: translateY(80px) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes podiumRiseGold {
+  0% {
+    opacity: 0;
+    transform: translateY(110px) scale(0.8);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes goldGlow {
+  from {
+    box-shadow: 0 -8px 32px rgba(250, 204, 21, 0.35), var(--shadow-gloss);
+  }
+  to {
+    box-shadow: 0 -10px 48px rgba(250, 204, 21, 0.72), 0 0 36px rgba(250, 204, 21, 0.45), var(--shadow-gloss);
+  }
 }
 
 .podium-card {
@@ -2553,6 +2619,17 @@ body.has-scoreboard .projector-stage {
   justify-content: center;
   gap: 0.75rem;
   width: 100%;
+  animation: podiumRestIn 0.6s ease-out 3.4s both;
+}
+
+.proj-podium-rest.no-anim {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+@keyframes podiumRestIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .podium-rest-pill {
