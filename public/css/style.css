@@ -1451,18 +1451,125 @@ body {
 /* ==========================================================================
    PAPAN SKOR — PANEL JURI (public/host.html)
    ========================================================================== */
-.score-toggle {
+/* Clean Pill Toggle Switch (ASTRO 2026) */
+.switch-row {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.7rem;
-  padding: 0.25rem 0.75rem;
+  gap: 0.6rem;
   cursor: pointer;
+  user-select: none;
 }
 
-.score-toggle input {
-  accent-color: var(--astro-blue);
+.switch-label {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.astro-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.astro-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.astro-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background-color: #cbd5e1;
+  transition: background-color 0.2s ease;
+}
+
+.astro-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.astro-switch input:checked + .astro-switch-track,
+.switch-control.is-on .astro-switch-track {
+  background-color: var(--astro-blue);
+}
+
+.astro-switch input:checked + .astro-switch-track::after,
+.switch-control.is-on .astro-switch-track::after {
+  transform: translateX(20px);
+}
+
+.astro-switch input:focus-visible + .astro-switch-track,
+.switch-control:focus-visible {
+  outline: 2px solid var(--astro-blue);
+  outline-offset: 2px;
+}
+
+.switch-control {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.switch-control:hover {
+  background-color: var(--sky-bottom);
+  border-color: var(--sky-top);
+}
+
+.switch-control.is-on {
+  background-color: var(--sky-bottom);
+  border-color: var(--sky-top);
+}
+
+.switch-control-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.switch-control-text small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.switch-control-compact {
+  width: auto;
+  padding: 0.45rem 0.75rem;
+  gap: 0.6rem;
+}
+
+.switch-control-compact .switch-control-text {
+  font-size: 0.82rem;
 }
 
 .score-panel {

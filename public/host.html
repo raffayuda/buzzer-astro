@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Juri - Buzzer Lomba | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
   <!-- ASTRO 2026 SkyScene Backdrop -->
@@ -156,9 +156,12 @@
             <div class="window-dot-group">
               <span id="host-scoreboard-title" class="window-title">Papan skor kelompok</span>
             </div>
-            <label class="astro-pill pill-white score-toggle" title="Tampilkan / sembunyikan papan skor di layar proyektor [S di proyektor]">
-              <input type="checkbox" id="setting-show-scoreboard" checked>
-              <span>Tampilkan Skor (Proyektor &amp; HP)</span>
+            <label class="switch-row" title="Tampilkan / sembunyikan papan skor di layar proyektor [S di proyektor]">
+              <span class="switch-label">Tampilkan skor</span>
+              <span class="astro-switch">
+                <input type="checkbox" id="setting-show-scoreboard" checked>
+                <span class="astro-switch-track" aria-hidden="true"></span>
+              </span>
             </label>
           </div>
 
@@ -179,7 +182,10 @@
                 <input type="number" id="setting-points-wrong" class="form-input" value="-50" step="1" min="-10000" max="0" title="Bilangan bulat ≤ 0 (0 = tanpa pengurangan)">
               </label>
               <div class="score-settings-actions">
-                <button type="button" id="btn-toggle-podium" class="btn-score-add" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);" title="Tampilkan Podium Juara 3 Besar di Proyektor">Tampilkan Podium</button>
+                <button type="button" id="btn-toggle-podium" class="switch-control switch-control-compact" aria-pressed="false" title="Tampilkan Podium Juara 3 Besar di Proyektor">
+                  <span class="switch-control-text">Podium</span>
+                  <span class="astro-switch-track" aria-hidden="true"></span>
+                </button>
                 <button type="button" id="btn-score-reset" class="btn-score-muted">Nolkan Semua Skor</button>
                 <button type="button" id="btn-teams-clear" class="btn-score-danger">Hapus Semua Tim</button>
               </div>
@@ -210,8 +216,12 @@
                 http://localhost:3001
               </a>
             </div>
-            <button type="button" id="btn-toggle-qr" class="cta-button" style="width: 100%; margin-top: 0.9rem; font-size: 0.9rem; padding: 0.75rem 1rem;">
-              Tampilkan QR Besar di Proyektor
+            <button type="button" id="btn-toggle-qr" class="switch-control" aria-pressed="false" style="margin-top: 0.9rem;">
+              <span class="switch-control-text">
+                <strong>QR di Proyektor</strong>
+                <small>Tampilkan QR ukuran besar</small>
+              </span>
+              <span class="astro-switch-track" aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -276,8 +286,8 @@
 
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/sound.js?v=20"></script>
-  <script src="js/host-auth.js?v=20"></script>
-  <script src="js/host.js?v=20"></script>
+  <script src="js/sound.js?v=21"></script>
+  <script src="js/host-auth.js?v=21"></script>
+  <script src="js/host.js?v=21"></script>
 </body>
 </html>

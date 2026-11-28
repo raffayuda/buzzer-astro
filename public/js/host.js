@@ -651,16 +651,14 @@ function renderScoreSettings() {
 
   if (btnToggleQr) {
     const qrShown = Boolean(s.showQr);
-    btnToggleQr.textContent = qrShown ? 'Sembunyikan QR dari Proyektor' : 'Tampilkan QR Besar di Proyektor';
-    btnToggleQr.style.background = qrShown ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : '';
+    btnToggleQr.setAttribute('aria-pressed', String(qrShown));
+    btnToggleQr.classList.toggle('is-on', qrShown);
   }
 
   if (btnTogglePodium) {
     const podiumShown = Boolean(s.showPodium);
-    btnTogglePodium.textContent = podiumShown ? 'Tutup Podium' : 'Tampilkan Podium';
-    btnTogglePodium.style.background = podiumShown
-      ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
-      : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+    btnTogglePodium.setAttribute('aria-pressed', String(podiumShown));
+    btnTogglePodium.classList.toggle('is-on', podiumShown);
   }
 
   const scoreboardCard = document.getElementById('host-scoreboard-card');
@@ -672,7 +670,7 @@ function renderScoreSettings() {
   if (lieWrap) lieWrap.style.display = hasPoints ? 'inline' : 'none';
 
   const sbTitle = document.getElementById('host-scoreboard-title');
-  if (sbTitle) sbTitle.textContent = isGroup ? 'PAPAN SKOR KELOMPOK' : 'PAPAN SKOR INDIVIDU';
+  if (sbTitle) sbTitle.textContent = isGroup ? 'Papan skor kelompok' : 'Papan skor individu';
   if (teamNameInput) {
     teamNameInput.placeholder = isGroup
       ? 'Nama kelompok (mis. Tim A — SMAN 1)'
