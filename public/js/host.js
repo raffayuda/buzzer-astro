@@ -597,6 +597,7 @@ function stopHostTimer() {
     hostTimerInterval = null;
   }
   if (btnTimer) {
+    btnTimer.classList.remove('is-running');
     btnTimer.style.borderColor = '';
     btnTimer.style.color = '';
   }
@@ -608,8 +609,7 @@ function handleHostTimer(seconds) {
   if (hostTimerInterval) clearInterval(hostTimerInterval);
   let remaining = seconds;
   if (btnTimer) {
-    btnTimer.style.borderColor = 'var(--astro-yellow)';
-    btnTimer.style.color = '#b45309';
+    btnTimer.classList.add('is-running');
   }
   if (timerDisplayBtn) timerDisplayBtn.textContent = `${remaining}s`;
 

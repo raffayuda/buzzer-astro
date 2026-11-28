@@ -444,6 +444,16 @@ function handleBuzz({ id, name, color, teamId } = {}) {
   };
 }
 
+let autoNextRoundTimer = null;
+let roundAdvancedFromCorrect = false;
+
+function clearAutoNextRound() {
+  if (autoNextRoundTimer) {
+    clearTimeout(autoNextRoundTimer);
+    autoNextRoundTimer = null;
+  }
+}
+
 // Logika Penilaian Jawaban (BENAR / SALAH / BATAL) — poin diambil dari pengaturan server
 function handleJudge(payload = {}) {
   const result = payload.result;
@@ -508,6 +518,12 @@ function handleJudge(payload = {}) {
   }
 
   const netDelta = buzz.judgedDelta - previousDelta;
+  if (result === 'correct') {
+    state.status = 'LOCKED';
+  }
+  if (result === 'undo') {
+    clearAutoNextRound();
+  }
   saveScoreboard();
   broadcast({
     type: 'JUDGE',
@@ -520,6 +536,23 @@ function handleJudge(payload = {}) {
     sound: result === 'correct' ? 'truth' : result === 'wrong' ? 'lie' : null
   });
 
+  // Jika jawaban BENAR, tampilkan selebrasi singkat lalu otomatis bersihkan antrean & lanjut ke ronde berikutnya
+  if (result === 'correct') {
+    clearAutoNextRound();
+    autoNextRoundTimer = setTimeout(() => {
+      autoNextRoundTimer = null;
+      state.buzzList = [];
+      state.status = 'LOCKED';
+      state.round += 1;
+      roundAdvancedFromCorrect = true;
+      broadcast({
+        type: 'STATE_UPDATE',
+        state,
+        soundTrigger: null
+      });
+    }, 1800);
+  }
+
   return { success: true, state };
 }
 
@@ -531,9 +564,14 @@ function handleControl(action, payload = {}) {
       return handleJudge(payload);
 
     case 'unlock':
+      clearAutoNextRound();
       state.status = 'ACTIVE';
       state.buzzList = [];
-      state.round += 1;
+      if (roundAdvancedFromCorrect) {
+        roundAdvancedFromCorrect = false;
+      } else {
+        state.round += 1;
+      }
       state.settings.showPodium = false;
       broadcast({
         type: 'STATE_UPDATE',
@@ -552,6 +590,8 @@ function handleControl(action, payload = {}) {
       break;
 
     case 'reset':
+      clearAutoNextRound();
+      roundAdvancedFromCorrect = false;
       state.status = 'LOCKED';
       state.buzzList = [];
       state.settings.showPodium = false;
@@ -563,6 +603,8 @@ function handleControl(action, payload = {}) {
       break;
 
     case 'reset-round':
+      clearAutoNextRound();
+      roundAdvancedFromCorrect = false;
       state.round = 1;
       broadcast({
         type: 'STATE_UPDATE',
@@ -572,6 +614,8 @@ function handleControl(action, payload = {}) {
       break;
 
     case 'set-round':
+      clearAutoNextRound();
+      roundAdvancedFromCorrect = false;
       const r = parseInt(payload && payload.round);
       state.round = (!isNaN(r) && r > 0) ? r : 1;
       broadcast({

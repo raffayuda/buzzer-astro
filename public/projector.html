@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Layar Proyektor - Lomba Cerdas Cermat | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body class="projector-body">
   <!-- Frutiger Aero Floating Bubbles Background -->
@@ -27,7 +27,10 @@
 
   <!-- Timer Bar -->
   <div id="timer-bar-wrap" class="timer-bar-wrap" style="display: none;">
-    <div id="timer-bar-fill" class="timer-bar-fill"></div>
+    <div class="timer-bar-track">
+      <div id="timer-bar-fill" class="timer-bar-fill"></div>
+    </div>
+    <span id="timer-seconds-badge" class="timer-seconds-badge">5s</span>
   </div>
 
   <!-- Panggung Utama (Stage) -->
@@ -141,8 +144,8 @@
 
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/sound.js?v=17"></script>
-  <script src="js/host-auth.js?v=17"></script>
-  <script src="js/projector.js?v=17"></script>
+  <script src="js/sound.js?v=18"></script>
+  <script src="js/host-auth.js?v=18"></script>
+  <script src="js/projector.js?v=18"></script>
 </body>
 </html>

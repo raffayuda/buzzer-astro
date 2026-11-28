@@ -45,6 +45,7 @@ const projPodiumRest = document.getElementById('proj-podium-rest');
 const roundNumber = document.getElementById('round-number');
 const timerBarWrap = document.getElementById('timer-bar-wrap');
 const timerBarFill = document.getElementById('timer-bar-fill');
+const timerSecondsBadge = document.getElementById('timer-seconds-badge');
 // Inisialisasi Audio Context pada interaksi pertama di proyektor
 let soundEnabled = false;
 function enableAudio() {
@@ -549,13 +550,18 @@ function stopTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
   }
-  if (timerBarWrap) timerBarWrap.style.display = 'none';
+  if (timerBarWrap) {
+    timerBarWrap.style.display = 'none';
+    timerBarWrap.classList.remove('is-urgent');
+  }
 }
 
 function startTimer(seconds) {
   if (timerInterval) clearInterval(timerInterval);
 
-  timerBarWrap.style.display = 'block';
+  timerBarWrap.style.display = 'flex';
+  timerBarWrap.classList.toggle('is-urgent', seconds <= 2);
+  if (timerSecondsBadge) timerSecondsBadge.textContent = `${seconds}s`;
   timerBarFill.style.width = '100%';
   timerBarFill.style.transition = 'none';
 
@@ -571,14 +577,18 @@ function startTimer(seconds) {
   timerInterval = setInterval(() => {
     remaining -= 1;
     if (remaining > 0) {
+      if (timerSecondsBadge) timerSecondsBadge.textContent = `${remaining}s`;
+      timerBarWrap.classList.toggle('is-urgent', remaining <= 2);
       window.soundEngine.playTick(remaining <= 2);
     } else {
       clearInterval(timerInterval);
       timerInterval = null;
+      if (timerSecondsBadge) timerSecondsBadge.textContent = '0s';
       window.soundEngine.playLie();
       showFeedbackFlash('⏱ WAKTU HABIS!', '#ef4444');
       setTimeout(() => {
         timerBarWrap.style.display = 'none';
+        timerBarWrap.classList.remove('is-urgent');
       }, 1200);
     }
   }, 1000);
