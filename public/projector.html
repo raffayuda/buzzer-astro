@@ -4,20 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Layar Proyektor - Lomba Cerdas Cermat | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body class="projector-body">
-  <!-- Frutiger Aero Floating Bubbles Background -->
-  <div class="bubble-decor bubble-1"></div>
-  <div class="bubble-decor bubble-2"></div>
-  <div class="bubble-decor bubble-4"></div>
-
   <!-- Top Bar Layar Proyektor -->
   <header class="projector-header">
     <div style="display: flex; align-items: center; gap: 0.9rem;">
-      <img src="https://astro-cdn.oktaa.my.id/logo.png" alt="Logo ASTRO" style="height: 46px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 8px rgba(30, 58, 138, 0.2));">
+      <img src="https://astro-cdn.oktaa.my.id/logo.png" alt="Logo ASTRO" style="height: 44px; width: auto; object-fit: contain;">
       <div class="projector-title">
-        LOMBA CERDAS CERMAT
+        Lomba Cerdas Cermat
       </div>
     </div>
     <div id="projector-status" class="projector-status-box status-box-locked">
@@ -37,11 +32,11 @@
   <main class="projector-stage">
     <!-- Tampilan Standby -->
     <div id="standby-view" style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1.25rem;">
-      <span class="astro-pill pill-white" style="font-size: 0.85rem; padding: 0.4rem 1.2rem;">ASTRO 2026 STAGE</span>
-      <h1 id="standby-title" style="font-family: var(--font-title); font-size: 3.25rem; font-weight: 900; letter-spacing: -0.02em; color: var(--astro-navy); text-shadow: 0 4px 16px rgba(30, 58, 138, 0.15);">
-        SIAPKAN JARI ANDA DI ATAS BEL
+      <span class="astro-pill pill-blue" style="font-size: 0.85rem; padding: 0.4rem 1.2rem;">ASTRO 2026</span>
+      <h1 id="standby-title" style="font-family: var(--font-title); font-size: 3.15rem; font-weight: 800; letter-spacing: -0.02em; color: var(--astro-navy);">
+        Siapkan jari Anda di atas bel
       </h1>
-      <p id="standby-sub" style="color: var(--text-muted); font-size: 1.35rem; max-width: 650px; font-weight: 500;">
+      <p id="standby-sub" style="color: var(--text-muted); font-size: 1.25rem; max-width: 640px; font-weight: 500;">
         Bel akan dibuka oleh juri. Peserta tercepat akan mendapatkan kesempatan menjawab.
       </p>
     </div>
@@ -111,13 +106,12 @@
     <div class="window-card proj-qr-modal">
       <div class="window-titlebar">
         <div class="window-dot-group">
-          <span class="window-close-dot"></span>
-          <span class="window-title">AKSES PESERTA</span>
+          <span class="window-title">Akses peserta</span>
         </div>
-        <span class="astro-pill pill-white" style="font-size: 0.72rem; padding: 0.25rem 0.75rem;">SCAN QR</span>
+        <span class="astro-pill pill-white">Scan QR</span>
       </div>
       <div class="window-body proj-qr-modal-body">
-        <h2>SCAN UNTUK BERGABUNG</h2>
+        <h2>Scan untuk bergabung</h2>
         <p>Arahkan kamera HP ke QR Code di bawah untuk masuk ke arena bel</p>
         <div class="proj-qr-frame">
           <img id="proj-qr-img-large" src="" alt="QR Code Besar">
@@ -127,15 +121,12 @@
     </div>
   </div>
 
-  <!-- Grounding Curved Grass Strip Frutiger Aero -->
-  <div class="grass-strip" style="position: absolute; bottom: 0; left: 0; right: 0; height: 16px; z-index: 1;"></div>
-
   <!-- Overlay Podium Juara 3 Besar (Dikontrol Show/Hide dari Panel Juri saat Babak Selesai) -->
   <div id="proj-podium-overlay" class="proj-podium-overlay" style="display: none;">
     <div class="proj-podium-wrap">
       <div class="proj-podium-header">
-        <span class="astro-pill pill-white" style="font-size: 0.9rem; padding: 0.45rem 1.4rem;">HASIL AKHIR PERTANDINGAN</span>
-        <h2 id="proj-podium-title">PODIUM JUARA</h2>
+        <span class="astro-pill pill-white" style="font-size: 0.9rem; padding: 0.45rem 1.4rem;">Hasil akhir pertandingan</span>
+        <h2 id="proj-podium-title">Podium juara</h2>
       </div>
       <div id="proj-podium-stage" class="proj-podium-stage"></div>
       <div id="proj-podium-rest" class="proj-podium-rest" style="display: none;"></div>
@@ -144,8 +135,8 @@
 
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/sound.js?v=18"></script>
-  <script src="js/host-auth.js?v=18"></script>
-  <script src="js/projector.js?v=18"></script>
+  <script src="js/sound.js?v=19"></script>
+  <script src="js/host-auth.js?v=19"></script>
+  <script src="js/projector.js?v=19"></script>
 </body>
 </html>

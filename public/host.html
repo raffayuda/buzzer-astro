@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Juri - Buzzer Lomba | ASTRO 2026</title>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
   <!-- Overlay Login PIN Juri -->
@@ -12,8 +12,7 @@
     <form id="login-form" class="window-card login-card" autocomplete="off">
       <div class="window-titlebar">
         <div class="window-dot-group">
-          <span class="window-close-dot"></span>
-          <span class="window-title">AKSES JURI</span>
+          <span class="window-title">Akses juri</span>
         </div>
       </div>
       <div class="window-body login-body">
@@ -26,15 +25,11 @@
     </form>
   </div>
 
-  <!-- Frutiger Aero Floating Bubbles Background -->
-  <div class="bubble-decor bubble-1"></div>
-  <div class="bubble-decor bubble-4"></div>
-
-  <!-- Header Frosted Glass Nav -->
+  <!-- Header Nav -->
   <header class="app-header">
     <div class="brand" style="display: flex; align-items: center; gap: 0.6rem;">
-      <img src="https://astro-cdn.oktaa.my.id/logo.png" alt="ASTRO Logo" style="height: 32px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(30, 58, 138, 0.18));">
-      <span class="brand-text">ASTRO PANEL JURI</span>
+      <img src="https://astro-cdn.oktaa.my.id/logo.png" alt="ASTRO Logo" style="height: 32px; width: auto; object-fit: contain;">
+      <span class="brand-text">Panel Juri ASTRO</span>
     </div>
     <div class="header-meta">
       <div id="host-round-pill" class="badge-pill" style="background: rgba(255,255,255,0.85); color: var(--astro-navy); border: 1.5px solid var(--border-tint); display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem;">
@@ -57,10 +52,9 @@
     <section class="window-card control-banner">
       <div class="window-titlebar">
         <div class="window-dot-group">
-          <span class="window-close-dot"></span>
-          <span class="window-title">KONTROL PERTANDINGAN</span>
+          <span class="window-title">Kontrol pertandingan</span>
         </div>
-        <span class="astro-pill pill-white" style="font-size: 0.65rem; padding: 0.2rem 0.6rem;">COMMAND BAR</span>
+        <span class="astro-pill pill-white">Kontrol</span>
       </div>
 
       <div class="window-body" style="display: flex; flex-direction: column; gap: 1.5rem;">
@@ -126,10 +120,9 @@
         <section class="window-card queue-card">
           <div class="window-titlebar">
             <div class="window-dot-group">
-              <span class="window-close-dot"></span>
-              <span class="window-title">ANTREAN PESERTA</span>
+              <span class="window-title">Antrean peserta</span>
             </div>
-            <span id="queue-count" class="astro-pill pill-white" style="font-size: 0.68rem; padding: 0.25rem 0.75rem;">0 Peserta</span>
+            <span id="queue-count" class="astro-pill pill-white">0 Peserta</span>
           </div>
 
           <div class="window-body">
@@ -145,8 +138,7 @@
         <section id="host-scoreboard-card" class="window-card">
           <div class="window-titlebar">
             <div class="window-dot-group">
-              <span class="window-close-dot"></span>
-              <span id="host-scoreboard-title" class="window-title">PAPAN SKOR KELOMPOK</span>
+              <span id="host-scoreboard-title" class="window-title">Papan skor kelompok</span>
             </div>
             <label class="astro-pill pill-white score-toggle" title="Tampilkan / sembunyikan papan skor di layar proyektor [S di proyektor]">
               <input type="checkbox" id="setting-show-scoreboard" checked>
@@ -188,10 +180,9 @@
         <div class="window-card">
           <div class="window-titlebar">
             <div class="window-dot-group">
-              <span class="window-close-dot"></span>
-              <span class="window-title">AKSES PESERTA (WI-FI)</span>
+              <span class="window-title">Akses peserta (Wi-Fi)</span>
             </div>
-            <span class="astro-pill pill-white" style="font-size: 0.65rem; padding: 0.2rem 0.6rem;">SCAN QR</span>
+            <span class="astro-pill pill-white">Scan QR</span>
           </div>
           <div class="window-body" style="text-align: center;">
             <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.1rem;">Scan untuk menghubungkan smartphone peserta lomba</p>
@@ -213,10 +204,9 @@
         <div class="window-card">
           <div class="window-titlebar">
             <div class="window-dot-group">
-              <span class="window-close-dot"></span>
-              <span class="window-title">PENGATURAN PERTANDINGAN</span>
+              <span class="window-title">Pengaturan pertandingan</span>
             </div>
-            <span class="astro-pill pill-white" style="font-size: 0.65rem; padding: 0.2rem 0.6rem;">CONFIG</span>
+            <span class="astro-pill pill-white">Pengaturan</span>
           </div>
           <div class="window-body">
             <div class="form-group">
@@ -268,13 +258,10 @@
     </div>
   </main>
 
-  <!-- Grounding Curved Grass Strip Frutiger Aero -->
-  <div class="grass-strip"></div>
-
   <!-- Scripts -->
   <script src="socket.io/socket.io.js"></script>
-  <script src="js/sound.js?v=18"></script>
-  <script src="js/host-auth.js?v=18"></script>
-  <script src="js/host.js?v=18"></script>
+  <script src="js/sound.js?v=19"></script>
+  <script src="js/host-auth.js?v=19"></script>
+  <script src="js/host.js?v=19"></script>
 </body>
 </html>
