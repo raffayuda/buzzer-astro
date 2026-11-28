@@ -89,7 +89,7 @@
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--sky-bottom);
   color: var(--foreground);
   font-family: var(--font-body);
   min-height: 100vh;
@@ -99,6 +99,94 @@ body {
   user-select: none;
   -webkit-font-smoothing: antialiased;
   position: relative;
+}
+
+/* ==========================================================================
+   ASTRO 2026 SKY SCENE BACKDROP (from web/components/brand/SkyScene.tsx)
+   ========================================================================== */
+.sky-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 50%, var(--sky-bottom) 100%);
+}
+
+.sky-star {
+  position: absolute;
+  color: var(--astro-gold);
+  animation: astro-twinkle 3.2s ease-in-out infinite;
+}
+
+.sky-star-1 { top: 12%; left: 30%; width: 12px; height: 12px; animation-delay: 0s; }
+.sky-star-2 { top: 30%; left: 12%; width: 8px; height: 8px; animation-delay: -1.2s; }
+.sky-star-3 { top: 10%; right: 30%; width: 16px; height: 16px; animation-delay: -2.1s; }
+.sky-star-4 { top: 36%; right: 18%; width: 10px; height: 10px; animation-delay: -0.6s; }
+.sky-star-5 { top: 20%; left: 62%; width: 8px; height: 8px; animation-delay: -1.7s; }
+.sky-star-6 { top: 44%; left: 6%; width: 10px; height: 10px; animation-delay: -2.6s; }
+
+.sky-shoot {
+  position: absolute;
+  top: 8%;
+  left: 18%;
+  height: 1px;
+  width: 96px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.85) 55%, #ffffff 100%);
+  opacity: 0;
+  animation: astro-shoot 9s ease-in 3s infinite;
+}
+
+.sky-cloud {
+  position: absolute;
+  height: auto;
+  color: #ffffff;
+  animation: astro-drift 60s ease-in-out infinite alternate;
+}
+
+.sky-cloud-1 { top: 14%; left: 4%; width: clamp(104px, 12vw, 144px); animation-duration: 58s; animation-delay: 0s; }
+.sky-cloud-2 { top: 8%; left: 46%; width: 80px; opacity: 0.8; animation-duration: 72s; animation-delay: -20s; }
+.sky-cloud-3 { top: 22%; right: 6%; width: clamp(96px, 11vw, 128px); animation-duration: 64s; animation-delay: -36s; }
+.sky-cloud-4 { top: 52%; left: 54%; width: 64px; opacity: 0.7; animation-duration: 80s; animation-delay: -12s; }
+
+.sky-hill {
+  position: absolute;
+  left: -1rem;
+  right: -1rem;
+  bottom: 0;
+  width: calc(100% + 2rem);
+  height: clamp(110px, 15vw, 176px);
+}
+
+.sky-hill-back { fill: #8ef0c4; }
+.sky-hill-front { fill: #3ed08f; }
+
+@keyframes astro-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes astro-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(56px); }
+}
+
+@keyframes astro-shoot {
+  0%, 88% { opacity: 0; transform: translate(0, 0) rotate(-18deg); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(260px, 85px) rotate(-18deg); }
+}
+
+@media (max-width: 640px) {
+  .sky-cloud-2, .sky-star-5 { display: none; }
+}
+
+@media (max-width: 900px) {
+  .sky-cloud-4, .sky-star-6 { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-star, .sky-cloud, .sky-shoot { animation: none; }
 }
 
 /* ==========================================================================
@@ -937,7 +1025,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background-color: var(--background);
+  background-color: var(--sky-bottom);
 }
 
 .projector-header {
